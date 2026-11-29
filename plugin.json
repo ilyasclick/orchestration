@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "orchestration",
-  "version": "0.2.0",
-  "description": "Portable Agent Skill for GitHub-first Orchestration project bootstrap, adoption and lifecycle workflows. ChatGPT Projects/Library actions require compatible host tools.",
+  "version": "0.3.0",
+  "description": "Orchestration for ordinary ChatGPT users: Plugin Manager installation, project and branch workflows, Library state and explicit upgrades.",
   "author": {
     "name": "ilyasclick",
     "url": "https://github.com/ilyasclick"
@@ -21,7 +21,7 @@
     "com.openai": {
       "interface": {
         "displayName": "Orchestration",
-        "shortDescription": "Initialize and manage versioned projects",
+        "shortDescription": "Manage versioned ChatGPT projects",
         "developerName": "ilyasclick",
         "category": "Productivity",
         "websiteURL": "https://github.com/ilyasclick/orchestration"

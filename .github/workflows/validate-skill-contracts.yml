@@ -1,24 +1,22 @@
-name: Validate candidate skill contracts
-
+name: Validate release skill contracts
 on:
   pull_request:
     paths:
       - 'skills/orchestration/**'
-      - 'tests/validate_contracts.py'
+      - 'Orchestration/protocol/releases/v0.5.0/**'
+      - 'packaging/releases/v0.3.0/**'
+      - 'candidates/v0.5.0-rc.1/**'
       - '.github/workflows/validate-skill-contracts.yml'
   push:
-    branches:
-      - 'next-release-architecture-20261125'
-
+    branches: [next-release-architecture-20261125]
+permissions:
+  contents: read
 jobs:
   static-contracts:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - name: Validate candidate contracts
-        run: python tests/validate_contracts.py
-      - name: Run isolated reference-model fixtures
-        run: python -m unittest discover -s tests -p "test_candidate_model.py" -v
+      - name: Validate exact final source and archives
+        run: python3 packaging/releases/v0.3.0/build_release.py
+      - name: Verify frozen audit candidate
+        run: python3 candidates/v0.5.0-rc.1/verify.py
