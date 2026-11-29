@@ -13,8 +13,9 @@ from fastmcp.server.auth.providers.google import GoogleProvider
 
 from .store import PilotError, Principal, Store, authorize
 from .queue import Queue
+from .client_library import client_plan, catalog
 
-APP_VERSION="0.1.0-pilot"
+APP_VERSION="0.2.0-pilot"
 RELEASE_TAG="v0.3.0"
 RELEASE_COMMIT="468d677b5bd9584f451544b517778732eb51e671"
 PROTOCOL_VERSION="0.5.0"
@@ -51,9 +52,9 @@ AUTH=(GoogleProvider(
 ) if GOOGLE else None)
 
 mcp=FastMCP(
-    name="Orchestration MCP multiuser pilot",
+    name="Maestro — Orchestration MCP",
     version=APP_VERSION,
-    instructions=("Orchestration protocol and isolated per-user project state. "
+    instructions=("Maestro routes Orchestration commands for existing projects to native ChatGPT Library tools. When a tool returns CLIENT_ACTION_REQUIRED, continue using the available native tools in this chat; do not treat the plan as execution. Server-local state is explicitly selected with storage=server and is not Library. "
         "Google OAuth identifies the MCP user; it does not authorize ChatGPT chats. "
         "OrchVoice live chat operations are unsupported; never claim a mock is live."),
     auth=AUTH,
@@ -115,8 +116,9 @@ def orchestration_health() -> dict:
 @mcp.tool
 def orchestration_help() -> dict:
     """Public: list the 14 semantic intents and actual storage boundaries."""
-    return {"status":"OK","intents":HELP_INTENTS,
-            "state":"New server-local tenant database; not ChatGPT Project/Library",
+    return {"status":"OK","intents":HELP_INTENTS,"commands":catalog(),
+            "state":"Library is canonical for existing ChatGPT projects; server mode is separate tenant SQLite.",
+            "default_storage":"library","direct_library_access":False,
             "client_responsibility":"Use ChatGPT native tools for ChatGPT Library/Project operations.",
             "chatgpt_authorization":"Not requested or stored."}
 
@@ -140,61 +142,122 @@ def orchestration_whoami() -> dict:
     return guard(lambda p: {"status":"OK","tenant":p.tenant,"email":p.email,
                              "chatgpt_authorized":False})
 
-@mcp.tool
-def project_create(slug: str, description: str="") -> dict:
-    """Create a private server-side project in the caller's own tenant."""
-    return guard(lambda p: store.create_project(p.tenant,slug,description))
+def _route(intent: str, project_id: str | None = None, branch_id: str | None = None) -> dict:
+    # A project ID from a server tenant is not a verified Library path.
+    root=project_id if project_id and project_id.startswith("/") else None
+    return guard(lambda p: client_plan(intent,root,branch_id))
+
+def _storage(mode: str, intent: str, project_id: str | None, branch_id: str | None, server_action):
+    if mode == "library":
+        return _route(intent,project_id,branch_id)
+    if mode == "server":
+        return guard(server_action)
+    return {"status":"INVALID_STORAGE","available":["library","server"]}
 
 @mcp.tool
-def project_list() -> dict:
-    """List only the caller's private server-side projects."""
-    return guard(lambda p: {"status":"OK","projects":store.list_projects(p.tenant)})
+def orchestration_dispatch(intent: str, project_root: str | None=None, branch_id: str | None=None) -> dict:
+    """Route a protocol command to the current ChatGPT client's native Library tools. Execute the native steps in this chat; this result is not a receipt."""
+    return guard(lambda p: client_plan(intent,project_root,branch_id))
 
 @mcp.tool
-def branch_create(project_id: str, branch_id: str, purpose: str) -> dict:
-    """Create an ACTIVE branch inside an owned server-side project."""
-    return guard(lambda p: store.create_branch(p.tenant,project_id,branch_id,purpose))
+def orchestration_tool_catalog() -> dict:
+    """List all 14 protocol commands, their tools, effects and actual execution backend."""
+    return {"status":"OK","commands":catalog(),"direct_library_access":False,"default_storage":"library"}
 
 @mcp.tool
-def branch_list(project_id: str) -> dict:
-    """List branches in an owned server-side project."""
-    return guard(lambda p: {"status":"OK","branches":store.list_branches(p.tenant,project_id)})
+def project_bootstrap(project_root: str | None=None) -> dict:
+    """Initialize or resume a real Library project through native client operations. Resolve the current project and local adopted release."""
+    return _route("PROJECT_BOOTSTRAP",project_root)
 
 @mcp.tool
-def branch_handoff(project_id: str, branch_id: str, summary: str, next_step: str) -> dict:
-    """Append an immutable handoff event with exactly one next step."""
-    return guard(lambda p: store.handoff(p.tenant,project_id,branch_id,summary,next_step))
+def project_create(slug: str, description: str="", storage: str="library") -> dict:
+    """Create a Library project through native tools by default. Use storage=server only for a separate autonomous SQLite project."""
+    return _storage(storage,"PROJECT_BOOTSTRAP",None,None,lambda p: store.create_project(p.tenant,slug,description))
 
 @mcp.tool
-def branch_archive(project_id: str, branch_id: str, approval_ref: str) -> dict:
-    """Archive an owned server-side branch only with explicit approval reference."""
-    return guard(lambda p: store.archive_branch(p.tenant,project_id,branch_id,approval_ref))
+def project_list(storage: str="library") -> dict:
+    """List real ChatGPT Library projects using native client tools. Continue native listing on CLIENT_ACTION_REQUIRED. Explicit storage=server lists isolated SQLite projects only."""
+    return _storage(storage,"PROJECT_LIST",None,None,lambda p: {"status":"OK","storage":"server","projects":store.list_projects(p.tenant)})
 
 @mcp.tool
-def branch_restore(project_id: str, branch_id: str, approval_ref: str) -> dict:
-    """Restore an owned archived server-side branch with explicit approval."""
-    return guard(lambda p: store.restore_branch(p.tenant,project_id,branch_id,approval_ref))
+def branch_create(project_id: str, branch_id: str, purpose: str, storage: str="library") -> dict:
+    """Create a branch in the actual Library project using native client tools; storage=server explicitly uses SQLite."""
+    return _storage(storage,"BRANCH_CREATE",project_id,branch_id,lambda p: store.create_branch(p.tenant,project_id,branch_id,purpose))
+
+@mcp.tool
+def branch_list(project_id: str | None=None, storage: str="library") -> dict:
+    """List actual branches in the current Library project. No server project ID is needed. Continue with native folder listing on CLIENT_ACTION_REQUIRED. storage=server requires a server project ID."""
+    return _storage(storage,"BRANCH_LIST",project_id,None,lambda p: {"status":"OK","storage":"server","branches":store.list_branches(p.tenant,project_id)})
+
+@mcp.tool
+def branch_resume(project_root: str | None=None, branch_id: str | None=None) -> dict:
+    """Resolve and read the real existing branch through native Library tools; return its actual handoff and next step."""
+    return _route("BRANCH_RESUME",project_root,branch_id)
+
+@mcp.tool
+def branch_closure_criteria(project_root: str | None=None, branch_id: str | None=None) -> dict:
+    """Read actual criteria and evidence in the Library branch. Read-only; never archives."""
+    return _route("BRANCH_CLOSURE_CRITERIA",project_root,branch_id)
+
+@mcp.tool
+def branch_handoff(project_id: str, branch_id: str, summary: str, next_step: str, storage: str="library") -> dict:
+    """Prepare verified Library handoff via native tools, or append a separate server event with storage=server. No chat delivery."""
+    return _storage(storage,"HANDOFF",project_id,branch_id,lambda p: store.handoff(p.tenant,project_id,branch_id,summary,next_step))
+
+@mcp.tool
+def branch_archive(project_id: str, branch_id: str, approval_ref: str, storage: str="library") -> dict:
+    """Archive exact authorized Library branch via native client operation and readback. Explicit storage=server archives only SQLite state."""
+    return _storage(storage,"BRANCH_ARCHIVE",project_id,branch_id,lambda p: store.archive_branch(p.tenant,project_id,branch_id,approval_ref))
+
+@mcp.tool
+def branch_restore(project_id: str, branch_id: str, approval_ref: str, storage: str="library") -> dict:
+    """Restore exact authorized Library branch via native client operation and readback. Explicit storage=server restores only SQLite state."""
+    return _storage(storage,"BRANCH_RESTORE",project_id,branch_id,lambda p: store.restore_branch(p.tenant,project_id,branch_id,approval_ref))
+
+@mcp.tool
+def self_archive_prepare(project_root: str | None=None, branch_id: str | None=None) -> dict:
+    """Prepare and verify handoff for the current chat; does not archive a chat or branch."""
+    return _route("SELF_ARCHIVE_PREPARE",project_root,branch_id)
+
+@mcp.tool
+def project_upgrade(project_root: str | None=None) -> dict:
+    """Route an explicitly authorized project-local upgrade to native Library tools; resolve exact target and preserve history."""
+    return _route("PROJECT_UPGRADE",project_root)
+
+@mcp.tool
+def version_check(project_root: str | None=None) -> dict:
+    """Check actual project-local adopted protocol versus published STABLE via native tools; read-only."""
+    return _route("VERSION_CHECK",project_root)
+
+@mcp.tool
+def independent_audit(project_root: str | None=None, branch_id: str | None=None) -> dict:
+    """Route a read-only audit of actual Library evidence; no new agent or automatic fixes."""
+    return _route("INDEPENDENT_AUDIT",project_root,branch_id)
+
+@mcp.tool
+def status_read(project_root: str | None=None, branch_id: str | None=None) -> dict:
+    """Read actual project and branch status through native Library tools; never substitutes SQLite data."""
+    return _route("STATUS_READ",project_root,branch_id)
 
 @mcp.tool
 def project_task_add(project_id: str, branch_id: str, task_id: str, instruction: str) -> dict:
-    """Record an immutable project task; does NOT deliver a ChatGPT message."""
+    """Record an immutable task only in an explicitly selected server-local project; not a Library task and no ChatGPT message delivery."""
     return guard(lambda p: store.task_add(p.tenant,project_id,branch_id,task_id,instruction))
 
 @mcp.tool
 def project_task_list(project_id: str, branch_id: str | None=None) -> dict:
-    """List only caller-owned server-side tasks; no ChatGPT chat access."""
-    return guard(lambda p: {"status":"OK","tasks":store.task_list(p.tenant,project_id,branch_id)})
+    """List tasks in an explicitly selected server-local project only; not Library."""
+    return guard(lambda p: {"status":"OK","storage":"server","tasks":store.task_list(p.tenant,project_id,branch_id)})
 
 @mcp.tool
 def project_task_complete(project_id: str, task_id: str, evidence: str, next_step: str) -> dict:
-    """Record task completion with explicit evidence and a next step."""
+    """Record completion only for an explicitly selected server-local task; no Library or chat mutation."""
     return guard(lambda p: store.task_complete(p.tenant,project_id,task_id,evidence,next_step))
 
 @mcp.tool
-def project_status(project_id: str) -> dict:
-    """Read owned project branches and append-only event history."""
-    return guard(lambda p: {"status":"OK",**store.project_status(p.tenant,project_id),
-                            "tasks":store.task_list(p.tenant,project_id)})
+def project_status(project_id: str | None=None, storage: str="library") -> dict:
+    """Read real project status with native Library tools by default. Explicit storage=server reads SQLite events only."""
+    return _storage(storage,"STATUS_READ",project_id,None,lambda p: {"status":"OK","storage":"server",**store.project_status(p.tenant,project_id),"tasks":store.task_list(p.tenant,project_id)})
 
 @mcp.tool
 def voice_enable(enabled: bool=True) -> dict:
