@@ -168,9 +168,30 @@ def branch_archive(project_id: str, branch_id: str, approval_ref: str) -> dict:
     return guard(lambda p: store.archive_branch(p.tenant,project_id,branch_id,approval_ref))
 
 @mcp.tool
+def branch_restore(project_id: str, branch_id: str, approval_ref: str) -> dict:
+    """Restore an owned archived server-side branch with explicit approval."""
+    return guard(lambda p: store.restore_branch(p.tenant,project_id,branch_id,approval_ref))
+
+@mcp.tool
+def project_task_add(project_id: str, branch_id: str, task_id: str, instruction: str) -> dict:
+    """Record an immutable project task; does NOT deliver a ChatGPT message."""
+    return guard(lambda p: store.task_add(p.tenant,project_id,branch_id,task_id,instruction))
+
+@mcp.tool
+def project_task_list(project_id: str, branch_id: str | None=None) -> dict:
+    """List only caller-owned server-side tasks; no ChatGPT chat access."""
+    return guard(lambda p: {"status":"OK","tasks":store.task_list(p.tenant,project_id,branch_id)})
+
+@mcp.tool
+def project_task_complete(project_id: str, task_id: str, evidence: str, next_step: str) -> dict:
+    """Record task completion with explicit evidence and a next step."""
+    return guard(lambda p: store.task_complete(p.tenant,project_id,task_id,evidence,next_step))
+
+@mcp.tool
 def project_status(project_id: str) -> dict:
     """Read owned project branches and append-only event history."""
-    return guard(lambda p: {"status":"OK",**store.project_status(p.tenant,project_id)})
+    return guard(lambda p: {"status":"OK",**store.project_status(p.tenant,project_id),
+                            "tasks":store.task_list(p.tenant,project_id)})
 
 @mcp.tool
 def voice_enable(enabled: bool=True) -> dict:

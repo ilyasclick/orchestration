@@ -204,3 +204,23 @@ def test_armed_group_unverified_does_not_retry(env,monkeypatch):
     expect("GROUP_UNAVAILABLE",lambda:q.run_group_mock(a.tenant,"armed-group"))
     with s.db() as c:
         assert c.execute("SELECT COUNT(*) FROM mock_effects").fetchone()[0]==0
+
+def test_project_tasks_are_durable_tenant_scoped_and_not_chat_delivered(env):
+    s,a,b=env
+    project=s.create_project(a.tenant,"task-project","scope")["project_id"]
+    s.create_branch(a.tenant,project,"work-01","Task work")
+    task=s.task_add(a.tenant,project,"work-01","task-01","Prepare immutable handoff")
+    assert task["status"]=="RECORDED_NOT_DELIVERED"
+    assert s.task_add(a.tenant,project,"work-01","task-01","Prepare immutable handoff")["status"]=="ALREADY_RECORDED"
+    expect("TASK_ID_CONFLICT",lambda:s.task_add(a.tenant,project,"work-01","task-01","Different instruction"))
+    expect("DUPLICATE_INTENT",lambda:s.task_add(a.tenant,project,"work-01","task-02","Prepare immutable handoff"))
+    expect("NOT_FOUND",lambda:s.task_list(b.tenant,project))
+    expect("NOT_FOUND",lambda:s.task_complete(b.tenant,project,"task-01","fake","next"))
+    expect("EVIDENCE_REQUIRED",lambda:s.task_complete(a.tenant,project,"task-01","","next"))
+    assert s.task_complete(a.tenant,project,"task-01","Receipt abc","Next step")['status']=="COMPLETED_RECORDED"
+    assert s.task_complete(a.tenant,project,"task-01","Receipt abc","Next step")['status']=="ALREADY_COMPLETED"
+    assert s.task_list(a.tenant,project)[0]["state"]=="COMPLETED"
+    s.archive_branch(a.tenant,project,"work-01","owner-approved")
+    expect("BRANCH_ARCHIVED",lambda:s.task_add(a.tenant,project,"work-01","task-03","Cannot add"))
+    assert s.restore_branch(a.tenant,project,"work-01","owner-approved")['status']=="RESTORED"
+    assert s.task_add(a.tenant,project,"work-01","task-03","Can add")['status']=="RECORDED_NOT_DELIVERED"

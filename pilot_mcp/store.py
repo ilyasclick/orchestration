@@ -30,6 +30,13 @@ CREATE TABLE IF NOT EXISTS events (
  project_id TEXT NOT NULL, branch_id TEXT, kind TEXT NOT NULL,
  body TEXT NOT NULL, created REAL NOT NULL
 );
+CREATE TABLE IF NOT EXISTS project_tasks (
+ tenant TEXT NOT NULL, project_id TEXT NOT NULL, task_id TEXT NOT NULL,
+ branch_id TEXT NOT NULL, instruction TEXT NOT NULL, intent_sha TEXT NOT NULL,
+ state TEXT NOT NULL, created REAL NOT NULL, completed REAL,
+ PRIMARY KEY(tenant,project_id,task_id), UNIQUE(tenant,project_id,intent_sha),
+ FOREIGN KEY(tenant,project_id,branch_id) REFERENCES branches(tenant,project_id,branch_id)
+);
 CREATE TABLE IF NOT EXISTS voice_settings (
  tenant TEXT PRIMARY KEY, enabled INTEGER NOT NULL DEFAULT 0,
  created REAL NOT NULL, updated REAL NOT NULL
@@ -209,6 +216,75 @@ class Store:
                       (tenant,int(enabled),now,now))
             c.commit()
         return {"enabled":enabled,"chat_transport":"AUTH_UNSUPPORTED","chat_authorized":False}
+
+    def task_add(self, tenant: str, project_id: str, branch_id: str,
+                 task_id: str, instruction: str) -> dict:
+        if not SLUG.fullmatch(task_id) or not instruction.strip() or len(instruction)>12000:
+            raise PilotError("INVALID_INPUT","Task ID and instruction are required.")
+        sha=hashlib.sha256(json.dumps({"branch_id":branch_id,"instruction":instruction},
+                                     sort_keys=True,ensure_ascii=False).encode()).hexdigest()
+        with self.db() as c:
+            c.execute("BEGIN IMMEDIATE")
+            if self._branch(c,tenant,project_id,branch_id)!="ACTIVE":
+                raise PilotError("BRANCH_ARCHIVED","Cannot add tasks to an archived branch.")
+            row=c.execute("SELECT intent_sha,state FROM project_tasks WHERE tenant=? AND project_id=? AND task_id=?",
+                          (tenant,project_id,task_id)).fetchone()
+            if row:
+                if row["intent_sha"]!=sha:
+                    raise PilotError("TASK_ID_CONFLICT","Task ID already records another instruction.")
+                return {"status":"ALREADY_RECORDED","task_id":task_id,"state":row["state"]}
+            try:
+                c.execute("INSERT INTO project_tasks VALUES(?,?,?,?,?,?,?,?,?)",
+                          (tenant,project_id,task_id,branch_id,instruction,sha,"OPEN",time.time(),None))
+            except sqlite3.IntegrityError:
+                raise PilotError("DUPLICATE_INTENT","Identical project task already recorded.")
+            self._event(c,tenant,project_id,branch_id,"TASK_RECORDED",
+                        {"task_id":task_id,"intent_sha":sha})
+            c.commit()
+        return {"status":"RECORDED_NOT_DELIVERED","task_id":task_id,"intent_sha":sha}
+
+    def task_list(self, tenant: str, project_id: str, branch_id: str | None=None) -> list[dict]:
+        with self.db() as c:
+            self._project(c,tenant,project_id)
+            query="SELECT task_id,branch_id,instruction,state,created,completed FROM project_tasks WHERE tenant=? AND project_id=?"
+            args=[tenant,project_id]
+            if branch_id is not None:
+                self._branch(c,tenant,project_id,branch_id)
+                query+=" AND branch_id=?"
+                args.append(branch_id)
+            return [dict(r) for r in c.execute(query+" ORDER BY created",args)]
+
+    def task_complete(self, tenant: str, project_id: str, task_id: str,
+                      evidence: str, next_step: str) -> dict:
+        if not evidence.strip() or not next_step.strip() or len(evidence)>12000 or len(next_step)>2000:
+            raise PilotError("EVIDENCE_REQUIRED","Evidence and next step required; a claim alone is not proof.")
+        with self.db() as c:
+            c.execute("BEGIN IMMEDIATE")
+            row=c.execute("SELECT branch_id,state FROM project_tasks WHERE tenant=? AND project_id=? AND task_id=?",
+                          (tenant,project_id,task_id)).fetchone()
+            if not row:
+                raise PilotError("NOT_FOUND","Task not found in this tenant's project.")
+            if row["state"]=="COMPLETED":
+                return {"status":"ALREADY_COMPLETED","task_id":task_id}
+            c.execute("UPDATE project_tasks SET state='COMPLETED',completed=? WHERE tenant=? AND project_id=? AND task_id=?",
+                      (time.time(),tenant,project_id,task_id))
+            self._event(c,tenant,project_id,row["branch_id"],"TASK_COMPLETED",
+                        {"task_id":task_id,"evidence":evidence,"next_step":next_step})
+            c.commit()
+        return {"status":"COMPLETED_RECORDED","task_id":task_id,"next_step":next_step}
+
+    def restore_branch(self, tenant: str, project_id: str, branch_id: str, approval_ref: str) -> dict:
+        if not approval_ref.strip() or len(approval_ref)>500:
+            raise PilotError("APPROVAL_REQUIRED","Explicit owner approval reference required.")
+        with self.db() as c:
+            c.execute("BEGIN IMMEDIATE")
+            if self._branch(c,tenant,project_id,branch_id)=="ACTIVE":
+                return {"status":"ALREADY_ACTIVE"}
+            c.execute("UPDATE branches SET state='ACTIVE' WHERE tenant=? AND project_id=? AND branch_id=?",
+                      (tenant,project_id,branch_id))
+            self._event(c,tenant,project_id,branch_id,"BRANCH_RESTORED",{"approval_ref":approval_ref})
+            c.commit()
+        return {"status":"RESTORED"}
 
     @staticmethod
     def _event(c,tenant,project_id,branch_id,kind,body):
