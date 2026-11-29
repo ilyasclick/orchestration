@@ -100,6 +100,16 @@ def orchestration_version() -> dict:
             "google_oauth_configured":bool(GOOGLE)}
 
 @mcp.tool
+def orchestration_health() -> dict:
+    """Public health: checks local storage and immutable published protocol only."""
+    with store.db() as c:
+        c.execute("SELECT 1").fetchone()
+    return {"status":"HEALTHY","service":APP_VERSION,"database":"READY",
+            "protocol":"READY" if (RELEASE/"PROTOCOL.md").is_file() else "MISSING",
+            "google_oauth":"CONFIGURED" if GOOGLE else "CONFIG_REQUIRED",
+            "voice_chat_transport":"AUTH_UNSUPPORTED"}
+
+@mcp.tool
 def orchestration_help() -> dict:
     """Public: list the 14 semantic intents and actual storage boundaries."""
     return {"status":"OK","intents":HELP_INTENTS,

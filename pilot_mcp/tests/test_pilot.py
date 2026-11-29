@@ -167,6 +167,8 @@ def test_public_mcp_no_private_identity(tmp_path,monkeypatch):
             assert v.data["source_tag"]=="v0.3.0"
             p=await client.call_tool("project_list",{})
             assert p.data["status"]=="AUTH_REQUIRED"
+            health=await client.call_tool("orchestration_health",{})
+            assert health.data["status"]=="HEALTHY"
             h=await client.call_tool("orchestration_help",{})
             assert len(h.data["intents"])==14
     asyncio.run(check())
