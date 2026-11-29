@@ -172,3 +172,35 @@ def test_public_mcp_no_private_identity(tmp_path,monkeypatch):
             h=await client.call_tool("orchestration_help",{})
             assert len(h.data["intents"])==14
     asyncio.run(check())
+
+def test_two_detached_groups_isolated_and_serial(env,monkeypatch):
+    s,a,b=env
+    monkeypatch.setenv("PILOT_MOCK_MODE","1")
+    q=Queue(s,pace_seconds=0.04)
+    for tenant,task in ((a.tenant,"alpha"),(b.tenant,"beta")):
+        q.enqueue_mock(tenant,task,"archive",f"mock://{task}",{"x":task},"approved")
+        q.stage(tenant,f"group-{task}",[task])
+    assert q.launch_mock_detached(a.tenant,"group-alpha")["status"]=="DISPATCH_ACCEPTED"
+    assert q.launch_mock_detached(b.tenant,"group-beta")["status"]=="DISPATCH_ACCEPTED"
+    for _ in range(100):
+        sa=q.group_status(a.tenant,"group-alpha")["group"]["state"]
+        sb=q.group_status(b.tenant,"group-beta")["group"]["state"]
+        if sa==sb=="COMPLETED":break
+        time.sleep(0.05)
+    assert sa==sb=="COMPLETED"
+    with s.db() as c:
+        effects=c.execute("SELECT tenant,task_id FROM mock_effects ORDER BY created").fetchall()
+        assert len(effects)==2 and len({r["tenant"] for r in effects})==2
+
+
+def test_armed_group_unverified_does_not_retry(env,monkeypatch):
+    s,a,b=env
+    monkeypatch.setenv("PILOT_MOCK_MODE","1")
+    q=Queue(s,pace_seconds=0)
+    q.enqueue_mock(a.tenant,"armed","send_chat","mock://armed",{"text":"x"},"approved")
+    q.stage(a.tenant,"armed-group",["armed"])
+    arm(s,a.tenant,"armed-group")
+    assert q.recover_unverified(a.tenant,"armed-group")["status"]=="STOPPED_NEEDS_REVIEW"
+    expect("GROUP_UNAVAILABLE",lambda:q.run_group_mock(a.tenant,"armed-group"))
+    with s.db() as c:
+        assert c.execute("SELECT COUNT(*) FROM mock_effects").fetchone()[0]==0
