@@ -170,7 +170,7 @@ def test_public_mcp_no_private_identity(tmp_path,monkeypatch):
             health=await client.call_tool("orchestration_health",{})
             assert health.data["status"]=="HEALTHY"
             h=await client.call_tool("orchestration_help",{})
-            assert len(h.data["intents"])==14
+            assert len(h.data["intents"])==15
     asyncio.run(check())
 
 def test_two_detached_groups_isolated_and_serial(env,monkeypatch):

@@ -13,9 +13,11 @@ from fastmcp.server.auth.providers.google import GoogleProvider
 
 from .store import PilotError, Principal, Store, authorize
 from .queue import Queue
-from .client_library import client_plan, catalog
+from .client_library import client_plan, catalog, INTENTS
+from . import protocol_registry as registry
+from .conversion import conversion_plan
 
-APP_VERSION="0.2.0-pilot"
+APP_VERSION="0.3.0-pilot"
 RELEASE_TAG="v0.3.0"
 RELEASE_COMMIT="468d677b5bd9584f451544b517778732eb51e671"
 PROTOCOL_VERSION="0.5.0"
@@ -25,12 +27,7 @@ STATE=Path(os.environ.get("PILOT_DB","/var/lib/orchestration-mcp/state.sqlite3")
 POLICY_PATH=Path(os.environ.get("PILOT_ALLOWLIST","/etc/orchestration-mcp/allowlist.json"))
 GOOGLE_PATH=Path(os.environ.get("PILOT_GOOGLE_CLIENT","/etc/orchestration-mcp/google-client.json"))
 PUBLIC_URL=os.environ.get("PILOT_PUBLIC_URL","https://code.tdrezerv.com/orchestration-mcp")
-HELP_INTENTS=[
- "PROJECT_BOOTSTRAP","BRANCH_LIST","BRANCH_CREATE","BRANCH_RESUME",
- "BRANCH_CLOSURE_CRITERIA","BRANCH_ARCHIVE","BRANCH_RESTORE",
- "SELF_ARCHIVE_PREPARE","PROJECT_UPGRADE","VERSION_CHECK",
- "INDEPENDENT_AUDIT","HANDOFF","STATUS_READ","HELP"
-]
+HELP_INTENTS=list(INTENTS)
 
 def google_credentials() -> dict | None:
     if not GOOGLE_PATH.is_file():
@@ -54,7 +51,7 @@ AUTH=(GoogleProvider(
 mcp=FastMCP(
     name="Maestro — Orchestration MCP",
     version=APP_VERSION,
-    instructions=("Maestro routes Orchestration commands for existing projects to native ChatGPT Library tools. When a tool returns CLIENT_ACTION_REQUIRED, continue using the available native tools in this chat; do not treat the plan as execution. Server-local state is explicitly selected with storage=server and is not Library. "
+    instructions=("Maestro serves exact published STABLE versions independently of the development Library. Resolve the local pin in the target Library project, then use orchestration_protocol_get and read all inherited documents. Maestro routes project commands to native ChatGPT Library tools. When a tool returns CLIENT_ACTION_REQUIRED, continue using the available native tools in this chat; do not treat the plan as execution. Server-local state is explicitly selected with storage=server and is not Library. "
         "Google OAuth identifies the MCP user; it does not authorize ChatGPT chats. "
         "OrchVoice live chat operations are unsupported; never claim a mock is live."),
     auth=AUTH,
@@ -98,7 +95,8 @@ def orchestration_version() -> dict:
     return {"status":"OK","service":APP_VERSION,"source_tag":RELEASE_TAG,
             "source_commit":RELEASE_COMMIT,"source_license":"Source-available 1.0",
             "bundled_protocol":PROTOCOL_VERSION,
-            "current_project_local_protocol":"0.4.3 STABLE (unchanged)",
+            "current_project_local_protocol":"Resolve in target project; never inferred by Maestro",
+            "published_stable_versions":registry.releases(),
             "chatgpt_chat_access":"AUTH_UNSUPPORTED",
             "private_state_requires":"Google OAuth allowlisted identity",
             "google_oauth_configured":bool(GOOGLE)}
@@ -108,14 +106,14 @@ def orchestration_health() -> dict:
     """Public health: checks local storage and immutable published protocol only."""
     with store.db() as c:
         c.execute("SELECT 1").fetchone()
-    return {"status":"HEALTHY","service":APP_VERSION,"database":"READY",
-            "protocol":"READY" if (RELEASE/"PROTOCOL.md").is_file() else "MISSING",
+    return {"status":"HEALTHY" if registry.healthy() else "DEGRADED","service":APP_VERSION,"database":"READY",
+            "protocol":"READY" if registry.healthy() else "UNAVAILABLE",
             "google_oauth":"CONFIGURED" if GOOGLE else "CONFIG_REQUIRED",
             "voice_chat_transport":"AUTH_UNSUPPORTED"}
 
 @mcp.tool
 def orchestration_help() -> dict:
-    """Public: list the 14 semantic intents and actual storage boundaries."""
+    """Public: list semantic intents and actual storage boundaries."""
     return {"status":"OK","intents":HELP_INTENTS,"commands":catalog(),
             "state":"Library is canonical for existing ChatGPT projects; server mode is separate tenant SQLite.",
             "default_storage":"library","direct_library_access":False,
@@ -123,13 +121,44 @@ def orchestration_help() -> dict:
             "chatgpt_authorization":"Not requested or stored."}
 
 @mcp.tool
-def orchestration_protocol_section(section: str) -> dict:
-    """Public: read a section of the immutable published protocol 0.5.0."""
-    allowed={p.name for p in (RELEASE/"sections").glob("*.md")}
-    if section not in allowed:
-        return {"status":"NOT_FOUND","available":sorted(allowed)}
-    text=(RELEASE/"sections"/section).read_text(encoding="utf-8")
-    return {"status":"OK","section":section,"content":text,"protocol":PROTOCOL_VERSION}
+def orchestration_protocol_list() -> dict:
+    """List published STABLE versions; latest is not a project's pin."""
+    return registry.releases()
+
+@mcp.tool
+def orchestration_protocol_get(version: str) -> dict:
+    """Verify an exact STABLE release and return all inherited document IDs, SHA-256 and read order."""
+    return registry.describe(version)
+
+@mcp.tool
+def orchestration_protocol_file(version: str, file: str) -> dict:
+    """Read an exact logical document ID from a verified published version; no fallback."""
+    return registry.read_file(version,file)
+
+@mcp.tool
+def orchestration_protocol_full(version: str) -> dict:
+    """Read exact complete STABLE protocol, inheritance, sections and published templates."""
+    return registry.full(version)
+
+@mcp.tool
+def orchestration_protocol_section(section: str, version: str | None=None) -> dict:
+    """Read a published section. Legacy section-only calls address 0.5.0; specify version or version/file for exact historical reads."""
+    if version is None and "/" in section and section.split("/",1)[0][:1].isdigit():
+        version,section=section.split("/",1)
+    version=PROTOCOL_VERSION if version is None else version
+    if section not in ("PROTOCOL.md","PROJECT_INSTRUCTIONS_TEMPLATE.md","MANIFEST.json") and "/" not in section:
+        section="sections/"+section
+    return registry.read_file(version,section)
+
+@mcp.tool
+def project_convert_to_maestro(project_root: str, adopted_version: str) -> dict:
+    """Prepare a client-mediated conversion with unchanged exact pin and no data migration."""
+    return guard(lambda p: conversion_plan(project_root,adopted_version))
+
+@mcp.tool
+def project_convert_rollback(project_root: str, adopted_version: str) -> dict:
+    """Prepare restoration of exact saved prior instructions; no project-state migration."""
+    return guard(lambda p: conversion_plan(project_root,adopted_version,True))
 
 @mcp.resource("orchestration://protocol/current",mime_type="text/markdown")
 def public_protocol() -> str:
@@ -155,13 +184,13 @@ def _storage(mode: str, intent: str, project_id: str | None, branch_id: str | No
     return {"status":"INVALID_STORAGE","available":["library","server"]}
 
 @mcp.tool
-def orchestration_dispatch(intent: str, project_root: str | None=None, branch_id: str | None=None) -> dict:
+def orchestration_dispatch(intent: str, project_root: str | None=None, branch_id: str | None=None, adopted_version: str | None=None) -> dict:
     """Route a protocol command to the current ChatGPT client's native Library tools. Execute the native steps in this chat; this result is not a receipt."""
-    return guard(lambda p: client_plan(intent,project_root,branch_id))
+    return guard(lambda p: client_plan(intent,project_root,branch_id,adopted_version))
 
 @mcp.tool
 def orchestration_tool_catalog() -> dict:
-    """List all 14 protocol commands, their tools, effects and actual execution backend."""
+    """List all protocol commands, their tools, effects and actual execution backend."""
     return {"status":"OK","commands":catalog(),"direct_library_access":False,"default_storage":"library"}
 
 @mcp.tool

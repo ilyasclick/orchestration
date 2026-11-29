@@ -2,10 +2,10 @@
 from pilot_mcp.client_library import INTENTS, client_plan, catalog
 
 def test_all_protocol_commands_have_routes():
-    assert len(INTENTS)==14
-    assert len(catalog())==15
+    assert len(INTENTS)==15
+    assert len(catalog())==17
     for intent in INTENTS:
-        p=client_plan(intent,"/Example","branch-1")
+        p=client_plan(intent,"/Example","branch-1","0.4.3")
         assert p["status"]=="CLIENT_ACTION_REQUIRED"
         assert p["storage"]=="chatgpt_library"
         assert p["executed"] is False and p["readback_confirmed"] is False
