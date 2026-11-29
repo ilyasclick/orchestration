@@ -1,0 +1,124 @@
+{
+  "schema": "orchestration.protocol.candidate-manifest.v3",
+  "status": "RELEASE_CANDIDATE_NOT_READY",
+  "target_version": "0.5.0",
+  "candidate_revision": "rc.1",
+  "skill_version": "0.3.0-rc.1",
+  "baseline": "0.4.3 STABLE",
+  "protocol_files": [
+    {
+      "path": "Orchestration/protocol/releases/v0.5.0-rc.1/PROJECT_INSTRUCTIONS_TEMPLATE.md",
+      "sha256": "269ea18f8ba9f6aa4fd19bad40ab873d88c5e1378b5f5cf0c5b2f77070dbb35d",
+      "bytes": 1323
+    },
+    {
+      "path": "Orchestration/protocol/releases/v0.5.0-rc.1/PROTOCOL.md",
+      "sha256": "ad11029c17f935998f32820f49bbcbc0643453a8e5020b87ae9d64befbe82e65",
+      "bytes": 6154
+    },
+    {
+      "path": "Orchestration/protocol/releases/v0.5.0-rc.1/sections/01-foundation.md",
+      "sha256": "de5ae15cc58e9f58db1e38180411e5cccab1614c66ebee7763e0dd05339ccfc5",
+      "bytes": 4590
+    },
+    {
+      "path": "Orchestration/protocol/releases/v0.5.0-rc.1/sections/02-version-resolver.md",
+      "sha256": "e2c8c3956949c6555ff0b7fcc9259a6efd0c484c2fc1b1af3b08b4800bbd93fb",
+      "bytes": 6094
+    },
+    {
+      "path": "Orchestration/protocol/releases/v0.5.0-rc.1/sections/03-storage.md",
+      "sha256": "f7257d99e3f1d7d2a2bcb1e268e61e82e48f52a48d8ab94e1c4110ac07358035",
+      "bytes": 8575
+    },
+    {
+      "path": "Orchestration/protocol/releases/v0.5.0-rc.1/sections/04-branches-handoff.md",
+      "sha256": "3d1a437676e5b6a910850525441d602e3640dc42221c9e2fec1117e38a09bfb9",
+      "bytes": 4937
+    },
+    {
+      "path": "Orchestration/protocol/releases/v0.5.0-rc.1/sections/05-incidents-evidence.md",
+      "sha256": "9feb3febca684ce453fddf9405edb231df9586e9ed74499e0f0874ad4e8dab85",
+      "bytes": 5196
+    },
+    {
+      "path": "Orchestration/protocol/releases/v0.5.0-rc.1/sections/06-commands.md",
+      "sha256": "d55c8a2c257baca4fac52c51487c6b38029202465df006970fd99e3bb673ef9d",
+      "bytes": 3250
+    },
+    {
+      "path": "Orchestration/protocol/releases/v0.5.0-rc.1/sections/07-monitoring.md",
+      "sha256": "38caac028df5a8bb27b4700fd001168ff60b6f219d2f7225c0b3737fbf1d7509",
+      "bytes": 3072
+    },
+    {
+      "path": "Orchestration/protocol/releases/v0.5.0-rc.1/sections/08-project-upgrade.md",
+      "sha256": "a91ebf104ef67ffc6b515b79f645fe3d36b6731fd2770eebf4512346cca18102",
+      "bytes": 5443
+    },
+    {
+      "path": "Orchestration/protocol/releases/v0.5.0-rc.1/sections/09-release-audit.md",
+      "sha256": "dee5d66d2bc8fcd8516f8b10e78384d134ef0645f0c10122ba121bde76cae1ca",
+      "bytes": 4420
+    },
+    {
+      "path": "Orchestration/protocol/releases/v0.5.0-rc.1/sections/10-compatibility.md",
+      "sha256": "d681bdd99ecdfa372c5f9f0aab4411d95f23bcaefc43bec7c2638e3535823557",
+      "bytes": 5381
+    }
+  ],
+  "protocol_total_bytes": 57112,
+  "protocol_total_sections": 11,
+  "protocol_total_normative_points": 128,
+  "bundled_copy_path": "skills/orchestration/references/BUNDLED-PROTOCOL.md",
+  "bundled_copy_sha256": "b5b752d337ab3bfc6c86a3cf0176122ea29e18f5d811b134006beb7b56d4a52b",
+  "production_pointer_changed": false,
+  "independent_audit": "NOT_VERIFIED",
+  "real_plus_install": "NOT_VERIFIED",
+  "historical_files": [
+    {
+      "path": "skills/orchestration/references/history/v0.1.0.md",
+      "sha256": "a59dc90926fe7e5ab137d2890e9a88720d275e7f5dbd8ee00ee40f1775d4471b",
+      "bytes": 11990
+    },
+    {
+      "path": "skills/orchestration/references/history/v0.2.0.md",
+      "sha256": "21d4813f3363601c511b72f8118cfc342fa904476d2b72037b081bbdc3b5a2a7",
+      "bytes": 22646
+    },
+    {
+      "path": "skills/orchestration/references/history/v0.3.0.md",
+      "sha256": "c09e8e45ba0c9494cffe5e5d8e13454bc8cb013d727c4444b1e355ec6d1508e9",
+      "bytes": 38631
+    },
+    {
+      "path": "skills/orchestration/references/history/v0.4.0.md",
+      "sha256": "59fa85e83728cb0335d07b45a9ddbd062453b5ef67b33314727d2c8dab0ced73",
+      "bytes": 13619
+    },
+    {
+      "path": "skills/orchestration/references/history/v0.4.1.md",
+      "sha256": "1d621cb0aabcbd118bf77eda9df2a0069447b5339597333284857e4515eec2b4",
+      "bytes": 14933
+    },
+    {
+      "path": "skills/orchestration/references/history/v0.4.2.md",
+      "sha256": "cc0cd6222009506ff2c77c8e68d9cd0d6fbfafc7a2ba65510b131caae60db3f9",
+      "bytes": 7493
+    },
+    {
+      "path": "skills/orchestration/references/history/v0.4.3-PROJECT_INSTRUCTIONS_TEMPLATE.md",
+      "sha256": "b96a884e638189fdda68db03f709c129afc6c0205da91ae109b7ac86cc8fc1a7",
+      "bytes": 2193
+    },
+    {
+      "path": "skills/orchestration/references/history/v0.4.3.md",
+      "sha256": "e2895b4246a468e4651bbb9673dcb050478ed525c62a5216011f42ff8b2f0daa",
+      "bytes": 11818
+    }
+  ],
+  "protocol_changed_modules_vs_v002": 7,
+  "protocol_changed_bytes_vs_v002": 41780,
+  "protocol_total_characters": 34850,
+  "mandatory_core_characters": 18929
+}
