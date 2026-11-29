@@ -7,6 +7,7 @@ import re
 import sqlite3
 import time
 import uuid
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -102,13 +103,23 @@ class Store:
         with self.db() as c:
             c.executescript(SCHEMA)
 
-    def db(self) -> sqlite3.Connection:
+    @contextmanager
+    def db(self):
         c = sqlite3.connect(self.path, timeout=15, isolation_level=None)
         c.row_factory = sqlite3.Row
         c.execute("PRAGMA foreign_keys=ON")
         c.execute("PRAGMA busy_timeout=15000")
         c.execute("PRAGMA journal_mode=WAL")
-        return c
+        try:
+            yield c
+            if c.in_transaction:
+                c.commit()
+        except BaseException:
+            if c.in_transaction:
+                c.rollback()
+            raise
+        finally:
+            c.close()
 
     def create_project(self, tenant: str, slug: str, description: str) -> dict:
         if not SLUG.fullmatch(slug) or len(description) > 2000:
