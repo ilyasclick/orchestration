@@ -1,5 +1,15 @@
 # Orchestration protocol changelog
 
+## 0.5.0 — 2026-11-29
+
+Status: STABLE, published as Skill/Plugin v0.3.0 by explicit owner approval.
+
+Published release: https://github.com/ilyasclick/orchestration/releases/tag/v0.3.0
+Release commit: `468d677b5bd9584f451544b517778732eb51e671`.
+Production pointer: `/Orchestration/protocol/releases/v0.5.0/PROTOCOL.md`.
+
+Modular protocol, folder-first bootstrap, 14 semantic commands, explicit revision/rollback, historical compatibility. Audit of source candidate v003: AUDIT_FAIL; B01–B11 waived by owner, not claimed fixed. 19/19 static/model tests; live Plus acceptance NOT_VERIFIED. No existing projects or installations migrated.
+
 ## 0.4.0 — 2026-11-08
 
 Status: STABLE. Promoted by explicit Conductor approval on 2026-11-08.
