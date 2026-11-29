@@ -1,0 +1,25 @@
+name: Publish Orchestration v0.3.0
+on:
+  push:
+    branches: [main]
+    paths: ['packaging/releases/v0.3.0/SOURCE-MANIFEST.json']
+permissions:
+  contents: write
+concurrency:
+  group: orchestration-release-v0.3.0
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'ilyasclick/orchestration' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify exact source and build deterministic assets
+        run: python3 packaging/releases/v0.3.0/build_release.py
+      - name: Publish owner-authorized release (no overwrite)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create v0.3.0 --target "$GITHUB_SHA" --title "Orchestration Skill 0.3.0 / Protocol 0.5.0" --notes-file packaging/releases/v0.3.0/RELEASE-NOTES.md dist-orchestration-v0.3.0/orchestration-plugin-v0.3.0.zip dist-orchestration-v0.3.0/orchestration-skill-v0.3.0.zip dist-orchestration-v0.3.0/SOURCE-MANIFEST.json dist-orchestration-v0.3.0/SHA256SUMS.txt
+          gh release view v0.3.0 --json tagName,isDraft,isPrerelease,url,assets

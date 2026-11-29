@@ -1,0 +1,17 @@
+{
+  "name": "orchestration",
+  "version": "0.3.0-rc.1",
+  "description": "Orchestration workflows for ChatGPT projects, using the installed Skill and Library.",
+  "author": {
+    "name": "ilyasclick"
+  },
+  "interface": {
+    "displayName": "Orchestration",
+    "shortDescription": "Manage versioned ChatGPT projects",
+    "developerName": "ilyasclick",
+    "category": "Productivity",
+    "websiteURL": "https://github.com/ilyasclick/orchestration",
+    "capabilities": []
+  },
+  "skills": "./skills"
+}
