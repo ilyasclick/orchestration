@@ -5,6 +5,7 @@ import json
 import os
 import time
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from fastmcp import FastMCP
 from fastmcp.server.dependencies import get_access_token
@@ -42,7 +43,9 @@ def google_credentials() -> dict | None:
 GOOGLE=google_credentials()
 AUTH=(GoogleProvider(
     client_id=GOOGLE["client_id"],client_secret=GOOGLE["client_secret"],
-    base_url=PUBLIC_URL,resource_base_url=PUBLIC_URL,
+    base_url=PUBLIC_URL,
+    resource_base_url=f"{urlsplit(PUBLIC_URL).scheme}://{urlsplit(PUBLIC_URL).netloc}",
+    issuer_url=PUBLIC_URL,
     required_scopes=["openid","email"],valid_scopes=["openid","email"],
     forward_resource=False,enable_cimd=False,
 ) if GOOGLE else None)
