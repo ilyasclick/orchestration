@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from fastmcp import FastMCP
+from fastmcp import FastMCP, Context
 from fastmcp.server.dependencies import get_access_token
 from fastmcp.server.auth.providers.google import GoogleProvider
 
@@ -170,6 +170,12 @@ def orchestration_whoami() -> dict:
     """Verified Google MCP identity; no ChatGPT account access."""
     return guard(lambda p: {"status":"OK","tenant":p.tenant,"email":p.email,
                              "chatgpt_authorized":False})
+
+@mcp.tool
+def context_probe(ctx: Context) -> dict:
+    """Read-only diagnostic of allowlisted client metadata; no raw IDs, secrets or persistence."""
+    from .context_probe import probe
+    return guard(lambda p: probe(ctx.request_context.meta if ctx.request_context else None, p.tenant))
 
 def _route(intent: str, project_id: str | None = None, branch_id: str | None = None) -> dict:
     # A project ID from a server tenant is not a verified Library path.
