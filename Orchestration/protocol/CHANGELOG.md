@@ -1,5 +1,15 @@
 # Orchestration protocol changelog
 
+## 0.5.1 — 2026-12-05
+
+Publication gate: independent AUDIT_PASS for the exact release digest and live Maestro registry readback are required before the STABLE pointer switch.
+
+Release source ref: release/orchestration-protocol-0.5.1. Exact source commit and manifest SHA-256 are recorded in CURRENT.md and the Library release report.
+
+Self-contained release with no inherited Project Instructions template. Resolves registered project_name to verified Library root and native local pin before exact protocol reads. Separates global CURRENT pointers from project-local pins; removes hardcoded legacy current readers and fallback behavior. Defines one writer per project, handoff before old-chat archive, pin-last migration, and independent release audit separately from routine migration audit. Preserves local Library instructions/core, roles and safety as distinct project documents.
+
+0.5.0 remains immutable historical STABLE. Its manifest records AUDIT_FAIL and owner waiver; neither is represented as an independent PASS. No existing project pin or ChatGPT Project settings are changed by publication.
+
 ## 0.5.0 — 2026-11-29
 
 Status: STABLE, published as Skill/Plugin v0.3.0 by explicit owner approval.

@@ -1,9 +1,17 @@
 # Orchestration
 
-Orchestration is a source-available AI Agent Skill and Plugin for versioned projects, branches, Library state and explicit upgrades. Skill 0.3.0 includes protocol 0.5.0, modular rules and historical protocols. See [Releases](https://github.com/ilyasclick/orchestration/releases), [installation](SKILL_INSTALL.md), [Skill](skills/orchestration/SKILL.md), and [protocol](Orchestration/protocol/releases/v0.5.0/PROTOCOL.md).
+Orchestration is a versioned project-state and agent-coordination protocol for ChatGPT.
 
-Ordinary ChatGPT users use the supported Plugin Manager. No GitHub connector, CLI or separate server is required for the bundled release workflow; the installed source and permissions must be verifiable. Installation does not grant access to Library tools or change a project's adopted protocol. Existing projects remain pinned until separately authorized migration.
+Current public source package: Skill 0.3.1.
+Current protocol: 0.5.1 STABLE.
+Runtime exact-release authority: Maestro protocol registry.
 
-The public [production pointer](Orchestration/protocol/CURRENT.md) is distinct from the installed Skill and local project pin. Legacy packaging manifests under `packaging/manifests/` are historical 0.4.3 snapshots, not current installation instructions. The 0.3.0 source manifest is under `packaging/releases/v0.3.0/`.
+For an existing project, resolve its exact registered project_name to a verified Library root, read its native local adopted pin, then read that exact release from Maestro. A global CURRENT pointer never changes an existing project's pin.
 
-[License](LICENSE): personal/internal use, not OSI open source.
+For a new project, Library CURRENT, GitHub main CURRENT and Maestro latest must agree on version, source ref/commit and manifest digest before bootstrap.
+
+ChatGPT Project instructions are not part of the protocol. Bootstrap and PROJECT_UPGRADE must not read, create, require, copy or change them. Library instructions/core and local roles/safety are separate project documents and remain under local project authority.
+
+The repository contains historical release artifacts. In particular, 0.5.0 remains immutable and its AUDIT_FAIL/owner waiver is not represented as a pass. The 0.5.1 release is self-contained and does not include the old Project Instructions template. The old packaging/manifests/repository-files.json and runtime-package.json are historical 0.4.3 artifacts; the current Skill 0.3.1 package is defined only by packaging/releases/v0.3.1/SOURCE-MANIFEST.json.
+
+See skills/orchestration/SKILL.md and skills/orchestration/references/ for operation details. Publication of source files does not prove Skill installation in any account.

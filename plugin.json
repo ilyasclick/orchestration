@@ -1,31 +1,6 @@
 {
-  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "orchestration",
-  "version": "0.3.0",
-  "description": "Orchestration for ordinary ChatGPT users: Plugin Manager installation, project and branch workflows, Library state and explicit upgrades.",
-  "author": {
-    "name": "ilyasclick",
-    "url": "https://github.com/ilyasclick"
-  },
-  "homepage": "https://github.com/ilyasclick/orchestration",
-  "repository": "https://github.com/ilyasclick/orchestration",
-  "license": "Proprietary",
-  "keywords": [
-    "agent-skills",
-    "orchestration",
-    "project-bootstrap",
-    "chatgpt",
-    "project-lifecycle"
-  ],
-  "extensions": {
-    "com.openai": {
-      "interface": {
-        "displayName": "Orchestration",
-        "shortDescription": "Manage versioned ChatGPT projects",
-        "developerName": "ilyasclick",
-        "category": "Productivity",
-        "websiteURL": "https://github.com/ilyasclick/orchestration"
-      }
-    }
-  }
+  "name": "Orchestration",
+  "version": "0.3.1",
+  "description": "Orchestration Skill for ChatGPT. Uses protocol 0.5.1 STABLE with exact Maestro project registry and native Library pin resolution. ChatGPT Project instructions are not required.",
+  "license": "Proprietary"
 }

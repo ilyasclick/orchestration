@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "protocol": "Orchestration",
+  "release_version": "0.5.1",
+  "release_status": "STABLE",
+  "release_date": "2026-12-05",
+  "release_base_version": "0.5.0",
+  "release_type": "self-contained",
+  "inheritance": [],
+  "source_repository": "https://github.com/ilyasclick/orchestration",
+  "source_ref": "release/orchestration-protocol-0.5.1",
+  "source_base_commit": "96348eefe4af3e1eb91f218bda92ee86ada11317",
+  "owner_authorization": "Direct owner instruction dated 2026-12-05",
+  "publication_gate": "Independent AUDIT_PASS for this exact manifest and payload digest, followed by source/Library/Maestro pointer parity",
+  "no_fallback": true,
+  "ui_project_instructions_dependency": false,
+  "project_instructions_template_included": false,
+  "project_instructions_template_required": false,
+  "library_instructions_are_project_documents_not_ui_instructions": true,
+  "protocol_total_files": 11,
+  "protocol_total_bytes": 65143,
+  "protocol_total_characters": 41010,
+  "protocol_total_sections": 11,
+  "protocol_total_normative_points": 146,
+  "protocol_total_list_items": 0,
+  "heading_counts": {
+    "H1": 11,
+    "H2": 36,
+    "H3": 0,
+    "H4": 0,
+    "H5": 0,
+    "H6": 0
+  },
+  "changed_modules": [
+    "PROTOCOL.md",
+    "sections/02-version-resolver.md",
+    "sections/03-storage.md",
+    "sections/06-commands.md",
+    "sections/08-project-upgrade.md",
+    "sections/09-release-audit.md",
+    "sections/10-compatibility.md"
+  ],
+  "protocol_payload_digest_sha256": "76b933538e875082f62562f352e0277bbccda10436c37be77be4a4a4dfcd338b",
+  "protocol_files": [
+    {
+      "path": "PROTOCOL.md",
+      "kind": "protocol",
+      "bytes": 8451,
+      "sha256": "77c1b61c15d1af60c5cfe32714338f61ff2d95bbcd5951df5b04483109298197"
+    },
+    {
+      "path": "sections/01-foundation.md",
+      "kind": "section",
+      "bytes": 4590,
+      "sha256": "de5ae15cc58e9f58db1e38180411e5cccab1614c66ebee7763e0dd05339ccfc5"
+    },
+    {
+      "path": "sections/02-version-resolver.md",
+      "kind": "section",
+      "bytes": 7858,
+      "sha256": "a8f27b8e53480ca9a25ad10ca0e389fd27260b6f7b77af847fe478eb099e7a49"
+    },
+    {
+      "path": "sections/03-storage.md",
+      "kind": "section",
+      "bytes": 8779,
+      "sha256": "3c51cd536cdf7971a6281bb315e8aef320f296511c8ccc79cd2e246dcc520c58"
+    },
+    {
+      "path": "sections/04-branches-handoff.md",
+      "kind": "section",
+      "bytes": 4937,
+      "sha256": "3d1a437676e5b6a910850525441d602e3640dc42221c9e2fec1117e38a09bfb9"
+    },
+    {
+      "path": "sections/05-incidents-evidence.md",
+      "kind": "section",
+      "bytes": 5196,
+      "sha256": "9feb3febca684ce453fddf9405edb231df9586e9ed74499e0f0874ad4e8dab85"
+    },
+    {
+      "path": "sections/06-commands.md",
+      "kind": "section",
+      "bytes": 4024,
+      "sha256": "1a6b02b3ffc2d7e19a4e7bdcb47519839ddf7776a30d1b643d26be093c65625d"
+    },
+    {
+      "path": "sections/07-monitoring.md",
+      "kind": "section",
+      "bytes": 3072,
+      "sha256": "38caac028df5a8bb27b4700fd001168ff60b6f219d2f7225c0b3737fbf1d7509"
+    },
+    {
+      "path": "sections/08-project-upgrade.md",
+      "kind": "section",
+      "bytes": 7479,
+      "sha256": "08dadb736ef01b9769a0736757323026a2948d107299e84b8f0969d020557caa"
+    },
+    {
+      "path": "sections/09-release-audit.md",
+      "kind": "section",
+      "bytes": 5463,
+      "sha256": "f29f72d7bab7efbed144138b8eec46e7b793e1118472daf34070f9743d3a78b9"
+    },
+    {
+      "path": "sections/10-compatibility.md",
+      "kind": "section",
+      "bytes": 5294,
+      "sha256": "f9024e6cd9191a7225b90f63d5e7db94bbd958666f7e85cfb71f7bc51d9d8671"
+    }
+  ],
+  "historical_0_5_0_note": "0.5.0 remains immutable; its manifest records AUDIT_FAIL and owner waiver, not independent PASS.",
+  "changed_module_size_delta_bytes": 8848
+}
