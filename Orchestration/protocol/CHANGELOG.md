@@ -2,7 +2,7 @@
 
 ## 0.5.1 — 2026-12-05
 
-Publication gate: independent AUDIT_PASS for the exact release digest and live Maestro registry readback are required before the STABLE pointer switch.
+Publication decision (2026-12-05): independent audit was explicitly waived by the owner. Audit status: NOT_CONDUCTED; no AUDIT_PASS is claimed. The owner-authorized release proceeds after exact SHA checks, pointer publication and live Maestro registry readback. Domain, legal and safety gates remain in force.
 
 Release source ref: release/orchestration-protocol-0.5.1. Exact source commit and manifest SHA-256 are recorded in CURRENT.md and the Library release report.
 
