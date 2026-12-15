@@ -1,0 +1,435 @@
+{
+  "schema": "maestro-server-release-v1",
+  "application": "Maestro",
+  "version": "0.6.5",
+  "release_candidate": "0.6.5-rc1",
+  "deployment_release": "MAESTRO_0_6_5_PROJECT_BINDING_TTL_AND_READ_ALIAS",
+  "previous_live_application_version": "0.6.4",
+  "created_utc": "2026-12-12T16:29:12.600728+00:00",
+  "release_status": "READY_FOR_OWNER_APPROVAL_NOT_DEPLOYED",
+  "source_kind": "reconciled 0.6.4 live snapshot plus scoped 0.6.5 patch",
+  "source_git_commit": null,
+  "protocol_registry_changed": false,
+  "database_schema_changed": false,
+  "database_migration_required": false,
+  "project_binding_verification_ttl_seconds": 900,
+  "fresh_reads_bypass_binding_ttl": true,
+  "named_project_mutations_force_live_uncached_project_verification": true,
+  "voice_response_compatibility": "retained; documented as backward-compatible alias",
+  "runtime_dependencies_modified": false,
+  "excluded_optimizations": [
+    "chat-list pagination optimization (#2)",
+    "authorization-status cache (#4)"
+  ],
+  "tests": {
+    "full_suite": "66 passed, 0 failed",
+    "compile": "PASS",
+    "deploy_guard": "REFUSED_WITHOUT_OWNER_APPROVAL",
+    "test_database": "isolated temporary SQLite"
+  },
+  "benchmark": {
+    "read_only_project_resolutions": 100,
+    "interval_seconds": 30,
+    "provider_pins_gets_before": 25,
+    "provider_pins_gets_after": 3,
+    "provider_get_reduction_percent": 88.0,
+    "production_http_used": false
+  },
+  "baseline_manifest": "BASELINE-MANIFEST.json",
+  "payload_files": {
+    "Orchestration/protocol/CHANGELOG.md": {
+      "sha256": "40b1c63403f80c5e713a4d934f1f262343afafc599d4b7ff2e220e0ba1a734fb",
+      "size_bytes": 5480
+    },
+    "Orchestration/protocol/CURRENT.md": {
+      "sha256": "a324b524aa735e30acc5739f6b756589c6abc9803bbd707c5f3b96a7047e2ded",
+      "size_bytes": 905
+    },
+    "Orchestration/protocol/releases/v0.1.0-draft.md": {
+      "sha256": "95052f2f29cfb4d180f80861f07380428ae05739dff4c609e6afe94ba3457349",
+      "size_bytes": 12035
+    },
+    "Orchestration/protocol/releases/v0.1.0.md": {
+      "sha256": "a59dc90926fe7e5ab137d2890e9a88720d275e7f5dbd8ee00ee40f1775d4471b",
+      "size_bytes": 11990
+    },
+    "Orchestration/protocol/releases/v0.2.0-draft.md": {
+      "sha256": "3452fa107abb51789183f5ec0507044290c259c6e48961da1d8f1045436edc99",
+      "size_bytes": 22691
+    },
+    "Orchestration/protocol/releases/v0.2.0.md": {
+      "sha256": "21d4813f3363601c511b72f8118cfc342fa904476d2b72037b081bbdc3b5a2a7",
+      "size_bytes": 22646
+    },
+    "Orchestration/protocol/releases/v0.3.0-draft.md": {
+      "sha256": "73e068afc00f349f990fef5f33f1fe139f0e2dcbed3fa108276fda207bf6b1e1",
+      "size_bytes": 38676
+    },
+    "Orchestration/protocol/releases/v0.3.0.md": {
+      "sha256": "c09e8e45ba0c9494cffe5e5d8e13454bc8cb013d727c4444b1e355ec6d1508e9",
+      "size_bytes": 38631
+    },
+    "Orchestration/protocol/releases/v0.4.0.md": {
+      "sha256": "18d07aebc22cde8d1fa23e9827b4843866f57aa2d228dabb53fae4f0cac272de",
+      "size_bytes": 13618
+    },
+    "Orchestration/protocol/releases/v0.4.1/PROTOCOL.md": {
+      "sha256": "04fdf9108c8da3f1c07f068980e15dd5b199c185f4221d8576728cc34e3050e4",
+      "size_bytes": 14932
+    },
+    "Orchestration/protocol/releases/v0.4.2/PROTOCOL.md": {
+      "sha256": "5dca058ccd15138a7dc7ee759e3d74f663ae975f19616d94c97d257905e49431",
+      "size_bytes": 7492
+    },
+    "Orchestration/protocol/releases/v0.4.3/PROJECT_INSTRUCTIONS_TEMPLATE.md": {
+      "sha256": "e7b573d147423f9942d6b16b0279504352e8a782e9173608be1439d222e2f086",
+      "size_bytes": 2192
+    },
+    "Orchestration/protocol/releases/v0.4.3/PROTOCOL.md": {
+      "sha256": "10d97cf27d1f1feee079c8f1df981e5ee8ea2eaf68aea96711936203cd628577",
+      "size_bytes": 11817
+    },
+    "Orchestration/protocol/releases/v0.5.0/MANIFEST.json": {
+      "sha256": "9ab05215f2b472f514c37ace9ed68d272ecf2b75a0f9e23357c78da04729c6dc",
+      "size_bytes": 5134
+    },
+    "Orchestration/protocol/releases/v0.5.0/PROJECT_INSTRUCTIONS_TEMPLATE.md": {
+      "sha256": "269ea18f8ba9f6aa4fd19bad40ab873d88c5e1378b5f5cf0c5b2f77070dbb35d",
+      "size_bytes": 1323
+    },
+    "Orchestration/protocol/releases/v0.5.0/PROTOCOL.md": {
+      "sha256": "d86832051edc40eadc3f5c26b971ccd76e2561cee1f53dac7509cf8afa684db4",
+      "size_bytes": 5750
+    },
+    "Orchestration/protocol/releases/v0.5.0/sections/01-foundation.md": {
+      "sha256": "de5ae15cc58e9f58db1e38180411e5cccab1614c66ebee7763e0dd05339ccfc5",
+      "size_bytes": 4590
+    },
+    "Orchestration/protocol/releases/v0.5.0/sections/02-version-resolver.md": {
+      "sha256": "e2c8c3956949c6555ff0b7fcc9259a6efd0c484c2fc1b1af3b08b4800bbd93fb",
+      "size_bytes": 6094
+    },
+    "Orchestration/protocol/releases/v0.5.0/sections/03-storage.md": {
+      "sha256": "f7257d99e3f1d7d2a2bcb1e268e61e82e48f52a48d8ab94e1c4110ac07358035",
+      "size_bytes": 8575
+    },
+    "Orchestration/protocol/releases/v0.5.0/sections/04-branches-handoff.md": {
+      "sha256": "3d1a437676e5b6a910850525441d602e3640dc42221c9e2fec1117e38a09bfb9",
+      "size_bytes": 4937
+    },
+    "Orchestration/protocol/releases/v0.5.0/sections/05-incidents-evidence.md": {
+      "sha256": "9feb3febca684ce453fddf9405edb231df9586e9ed74499e0f0874ad4e8dab85",
+      "size_bytes": 5196
+    },
+    "Orchestration/protocol/releases/v0.5.0/sections/06-commands.md": {
+      "sha256": "d55c8a2c257baca4fac52c51487c6b38029202465df006970fd99e3bb673ef9d",
+      "size_bytes": 3250
+    },
+    "Orchestration/protocol/releases/v0.5.0/sections/07-monitoring.md": {
+      "sha256": "38caac028df5a8bb27b4700fd001168ff60b6f219d2f7225c0b3737fbf1d7509",
+      "size_bytes": 3072
+    },
+    "Orchestration/protocol/releases/v0.5.0/sections/08-project-upgrade.md": {
+      "sha256": "a91ebf104ef67ffc6b515b79f645fe3d36b6731fd2770eebf4512346cca18102",
+      "size_bytes": 5443
+    },
+    "Orchestration/protocol/releases/v0.5.0/sections/09-release-audit.md": {
+      "sha256": "6eb7f99c614222c3afe3c92a59fbeea28184fc8db8106da8d9e8bd0226563204",
+      "size_bytes": 4181
+    },
+    "Orchestration/protocol/releases/v0.5.0/sections/10-compatibility.md": {
+      "sha256": "d681bdd99ecdfa372c5f9f0aab4411d95f23bcaefc43bec7c2638e3535823557",
+      "size_bytes": 5381
+    },
+    "Orchestration/protocol/releases/v0.5.1/MANIFEST.json": {
+      "sha256": "2639e1e6bd37215dd08fc05137c5ca318277a5ff3500c83cf6c5337fadb70724",
+      "size_bytes": 3813
+    },
+    "Orchestration/protocol/releases/v0.5.1/PROTOCOL.md": {
+      "sha256": "77c1b61c15d1af60c5cfe32714338f61ff2d95bbcd5951df5b04483109298197",
+      "size_bytes": 8451
+    },
+    "Orchestration/protocol/releases/v0.5.1/sections/01-foundation.md": {
+      "sha256": "de5ae15cc58e9f58db1e38180411e5cccab1614c66ebee7763e0dd05339ccfc5",
+      "size_bytes": 4590
+    },
+    "Orchestration/protocol/releases/v0.5.1/sections/02-version-resolver.md": {
+      "sha256": "a8f27b8e53480ca9a25ad10ca0e389fd27260b6f7b77af847fe478eb099e7a49",
+      "size_bytes": 7858
+    },
+    "Orchestration/protocol/releases/v0.5.1/sections/03-storage.md": {
+      "sha256": "3c51cd536cdf7971a6281bb315e8aef320f296511c8ccc79cd2e246dcc520c58",
+      "size_bytes": 8779
+    },
+    "Orchestration/protocol/releases/v0.5.1/sections/04-branches-handoff.md": {
+      "sha256": "3d1a437676e5b6a910850525441d602e3640dc42221c9e2fec1117e38a09bfb9",
+      "size_bytes": 4937
+    },
+    "Orchestration/protocol/releases/v0.5.1/sections/05-incidents-evidence.md": {
+      "sha256": "9feb3febca684ce453fddf9405edb231df9586e9ed74499e0f0874ad4e8dab85",
+      "size_bytes": 5196
+    },
+    "Orchestration/protocol/releases/v0.5.1/sections/06-commands.md": {
+      "sha256": "1a6b02b3ffc2d7e19a4e7bdcb47519839ddf7776a30d1b643d26be093c65625d",
+      "size_bytes": 4024
+    },
+    "Orchestration/protocol/releases/v0.5.1/sections/07-monitoring.md": {
+      "sha256": "38caac028df5a8bb27b4700fd001168ff60b6f219d2f7225c0b3737fbf1d7509",
+      "size_bytes": 3072
+    },
+    "Orchestration/protocol/releases/v0.5.1/sections/08-project-upgrade.md": {
+      "sha256": "08dadb736ef01b9769a0736757323026a2948d107299e84b8f0969d020557caa",
+      "size_bytes": 7479
+    },
+    "Orchestration/protocol/releases/v0.5.1/sections/09-release-audit.md": {
+      "sha256": "f29f72d7bab7efbed144138b8eec46e7b793e1118472daf34070f9743d3a78b9",
+      "size_bytes": 5463
+    },
+    "Orchestration/protocol/releases/v0.5.1/sections/10-compatibility.md": {
+      "sha256": "f9024e6cd9191a7225b90f63d5e7db94bbd958666f7e85cfb71f7bc51d9d8671",
+      "size_bytes": 5294
+    },
+    "benchmarks/benchmark_optimization_1_and_3.py": {
+      "sha256": "605e4382bc416b25ae7540905b2d3e340aa1f4e7a83e4085346cb41afc94251e",
+      "size_bytes": 3733
+    },
+    "pilot_mcp/.gitignore": {
+      "sha256": "4a75bed26c6be5f0fbc5c36d85e00edf5bebe9f400b42d7d716c129b293af880",
+      "size_bytes": 84
+    },
+    "pilot_mcp/PROJECT_INSTRUCTIONS_MAESTRO.md": {
+      "sha256": "c2c0b887b74a659a08835095f3592ae132ca21a6c446602094c6684cb2e8d88d",
+      "size_bytes": 2633
+    },
+    "pilot_mcp/README.md": {
+      "sha256": "bcdf428aabef6d22460bf800ab756af0a7e6d0c212eed41e8ab864c322a3b415",
+      "size_bytes": 9262
+    },
+    "pilot_mcp/__init__.py": {
+      "sha256": "07ff447c18cfe1b4e8a62a7c9f41922305d358dc2105b7424fdbaf5cd11de396",
+      "size_bytes": 75
+    },
+    "pilot_mcp/build_stable_registry.py": {
+      "sha256": "b84fca1217278dcc928104b34fcc63302d55444a1955274b74686a685422b60f",
+      "size_bytes": 4407
+    },
+    "pilot_mcp/client_library.py": {
+      "sha256": "8ce88e4e7ebf4bd12d0bfcded1eab55c615e0b2644bdb81c2a50f05a410c1b66",
+      "size_bytes": 9066
+    },
+    "pilot_mcp/context_probe.py": {
+      "sha256": "a70223680e714f930de086da721ac766736733d57bf008cca6777047f268c498",
+      "size_bytes": 1334
+    },
+    "pilot_mcp/conversion.py": {
+      "sha256": "667fedf9286342813c35228702fb1b2abc25c9b7254794666e74fe7f83a7e516",
+      "size_bytes": 4058
+    },
+    "pilot_mcp/deploy/maestro-voice-broker.py": {
+      "sha256": "5eeb8f9070d6a1705efec8e9ce5ea275efbb8b03deacb46df6fe133a18adc1ad",
+      "size_bytes": 12019
+    },
+    "pilot_mcp/deploy/maestro-voice-runner.py": {
+      "sha256": "04cb4eada9a78739159d4b6b147502b43f80ff8c016ac187d3f08ca39a920937",
+      "size_bytes": 33686
+    },
+    "pilot_mcp/deploy/nginx-location.conf": {
+      "sha256": "9495c71ada8d04df1ee121fe60bc167931a464d6f0560d57a64640ad46ec2295",
+      "size_bytes": 457
+    },
+    "pilot_mcp/deploy/orchestration-mcp.service": {
+      "sha256": "baadebb355e422fb2dd5f85436d044a3ac0c55bd3660561e71ddf10776de9e9e",
+      "size_bytes": 977
+    },
+    "pilot_mcp/deploy/voice_http_curl_gate.py": {
+      "sha256": "d5bdc7dbab5d23e635a9f17a7cd9f894802f192aee2a25b6a2fc2e246aad76f6",
+      "size_bytes": 8983
+    },
+    "pilot_mcp/live_queue.py": {
+      "sha256": "3f0702198a42e74ea6c63fe2be85f8944149111dab5d8cd124211689ead34597",
+      "size_bytes": 17505
+    },
+    "pilot_mcp/live_worker.py": {
+      "sha256": "dcf2f10d0a1bcf5117ea9f77592cb6b301627520c4b476a218edc84f93be64e4",
+      "size_bytes": 488
+    },
+    "pilot_mcp/neko_backend.py": {
+      "sha256": "6ed5a417588aa6a6ad2daedf3b1cbcefc6e7ae86c6efe645ba0c7964ed3b277a",
+      "size_bytes": 10804
+    },
+    "pilot_mcp/neko_prepare.py": {
+      "sha256": "6058aedf93825e101ae1fe33d28d4ddf6d231c9f3f7b1cf5c55ff979569eb09f",
+      "size_bytes": 3782
+    },
+    "pilot_mcp/neko_sso.py": {
+      "sha256": "5eb7efc68cc8ba27945024c70179875eae3a33fb40228f5f79b438e2b3c0f158",
+      "size_bytes": 11370
+    },
+    "pilot_mcp/protocol_registry.py": {
+      "sha256": "6dbbe64fd3eae377c99b5b9783fdc3ec97684ea46211f59c0c569449c892849c",
+      "size_bytes": 5454
+    },
+    "pilot_mcp/queue.py": {
+      "sha256": "83bc5df1483e7aaf978b7abb4e49be0324d420d28bb7025f5d2649796a830d05",
+      "size_bytes": 15237
+    },
+    "pilot_mcp/requirements.txt": {
+      "sha256": "e0b67df81401fb81535035ee98a3f9187103df1bfaea8f7911fab4df88112352",
+      "size_bytes": 15
+    },
+    "pilot_mcp/server.py": {
+      "sha256": "97d5d22965dc925a2f25243396ad4a422ec0752bcac295bbb05ba56078df4a55",
+      "size_bytes": 62521
+    },
+    "pilot_mcp/stable_releases.json": {
+      "sha256": "8b85c9cba2175b6b6c75f6b11e48081ab09ee2056ca6a5bfc5209151838aa20a",
+      "size_bytes": 12746
+    },
+    "pilot_mcp/store.py": {
+      "sha256": "9b5ad3a1e28a0e37faa66b6fb56273e81a5bec3db96ea8c56d257cf9c69f6af1",
+      "size_bytes": 25458
+    },
+    "pilot_mcp/tests/test_client_library.py": {
+      "sha256": "10085448221e7d6887ed391780e401017b3e7cbac085f904b94b3c616f37c3ba",
+      "size_bytes": 2694
+    },
+    "pilot_mcp/tests/test_http_request_deduplication.py": {
+      "sha256": "fe27c28959b2f9d52be2969f8527d7e05548d152f2a5681e5e231f774e7a05d3",
+      "size_bytes": 8998
+    },
+    "pilot_mcp/tests/test_pilot.py": {
+      "sha256": "9e8f2b5a87bfc66c681f1d59cf9c8090bc8949ada014e7b31e17cc7a146c00e1",
+      "size_bytes": 12219
+    },
+    "pilot_mcp/tests/test_project_binding_verification_ttl.py": {
+      "sha256": "e2c12f89345ec86b8ce0b81f76ed998ff24bdc91f0eb4148d1f6ee5b9e200e3f",
+      "size_bytes": 6477
+    },
+    "pilot_mcp/tests/test_project_context.py": {
+      "sha256": "855c6b3c4b855216d3c908b496b42c49639a8d7aae963b4c356f3a13cfc154a7",
+      "size_bytes": 16354
+    },
+    "pilot_mcp/tests/test_project_http_management.py": {
+      "sha256": "b395e6716acdf03d677249fa307bf2839a8e1cfb2673f2ebb8746c3f033db9de",
+      "size_bytes": 17955
+    },
+    "pilot_mcp/tests/test_protocol_registry.py": {
+      "sha256": "f3973dcacf62f2a956fbeba05360e47253228765b026c3a369a64cdef4d19ad0",
+      "size_bytes": 5979
+    },
+    "pilot_mcp/voice_auth.py": {
+      "sha256": "41862445e6e7e44702f84d287d2907e0112bd6e75ba25520b0a10b25f4a64553",
+      "size_bytes": 13836
+    },
+    "pilot_mcp/voice_google.py": {
+      "sha256": "0ec17716d471029944b8b4ed8c0145fdce1a51238c55202132edd743964ff28b",
+      "size_bytes": 30518
+    },
+    "pilot_mcp/voice_link.py": {
+      "sha256": "49402dd88feae6ab88bd1ee8800490744eb95be04da9fec51a64b28fb589715a",
+      "size_bytes": 15703
+    },
+    "pilot_mcp/voice_transport.py": {
+      "sha256": "e8b63233448a38e6d0966aa7da68ad216a16f8263d5a40feeec1b1c00bed889a",
+      "size_bytes": 1336
+    },
+    "pilot_mcp/worker.py": {
+      "sha256": "a7d2ba0d1cd8fe1578a92f4c79fe80d10b8548fa00349fe508715e202a65549d",
+      "size_bytes": 805
+    },
+    "runtime-tools/orchvoice_core.py": {
+      "sha256": "fb477e46906076c4323231ca06ac70129992c55f94f65a61020c424fd15a6e03",
+      "size_bytes": 39615
+    },
+    "runtime-tools/voice_cwa_direct.py": {
+      "sha256": "aa4182d1579a8449621d8a4fbecf89a7e74d2a9a2872f720f04fa9849300a7da",
+      "size_bytes": 14446
+    },
+    "runtime-tools/voice_cwa_profile.py": {
+      "sha256": "2c1fa13bef3877fa514386606a4bc543a8d3b799e79fffc569d6964f2dbf39d0",
+      "size_bytes": 3796
+    },
+    "runtime-tools/voice_dispatch_slots.py": {
+      "sha256": "90d6d7666d382e42ca40f54d610352940d4f6c7066c39d24245323d7f163a133",
+      "size_bytes": 3385
+    },
+    "runtime-tools/voice_http_transport.py": {
+      "sha256": "358f382dc3f0f611a0973ce206bc5ec9a735998a1c4a89d680fbf8eeac4a80db",
+      "size_bytes": 20929
+    },
+    "runtime-tools/voice_library_files.py": {
+      "sha256": "c05c58f42f54d9fc359026df017800204968308d689d32be505173b5ded21300",
+      "size_bytes": 21874
+    },
+    "runtime-tools/voice_rename.py": {
+      "sha256": "2796b82a8467cabff84c12e07237340cf12b58827789bef2c0e0bf10fd65660f",
+      "size_bytes": 15770
+    }
+  },
+  "release_artifacts": {
+    "PROVENANCE.md": {
+      "sha256": "72cfed1bb74f7f9fa3e49e14ce783bded19c4dbae88fa87ea826bbbe362d6c1b",
+      "size_bytes": 5936
+    },
+    "RELEASE-NOTES.md": {
+      "sha256": "554860266ade9e4fb419e868505a8861c712a66ced34b63a1166bf95b4c7a78e",
+      "size_bytes": 1871
+    },
+    "BENCHMARK.md": {
+      "sha256": "f68c30f3ac660283c41578ad6ffcfda7e1a01bc211f332dded7f1d826aa963b2",
+      "size_bytes": 2590
+    },
+    "TEST-RESULTS.txt": {
+      "sha256": "3a710ce4949a76634a02f845f317cfee0ff179e8bb37918b2f0ba12d623ef5b5",
+      "size_bytes": 1582
+    },
+    "ROLLOUT.md": {
+      "sha256": "1547bab8adf9ebcc736a74e3c1501b81e8e33f175c94a795bab1a6ea8cd8e40d",
+      "size_bytes": 2621
+    },
+    "ROLLBACK.md": {
+      "sha256": "8bfac7d445e6df8b68de09304d91b8b0715a0189051d824905b13609cb7dd53d",
+      "size_bytes": 1634
+    },
+    "PATCH.diff": {
+      "sha256": "b3aeb480dee6bd944c48fe67cef7d353c971ee954d19d75c3b6819a8fb3ea705",
+      "size_bytes": 27585
+    },
+    "PRODUCTION-RECONCILIATION.diff": {
+      "sha256": "e967c2a43aa96a525acbf8ddc253e1fe03785c792bd83fbc7ae535e0a1f68dee",
+      "size_bytes": 2443
+    },
+    "deploy.sh": {
+      "sha256": "bb510a40218b4961e84fa0aa52c306a0893f0ae95f7afd7da721a09cf224bab6",
+      "size_bytes": 10206
+    },
+    "rollback.sh": {
+      "sha256": "030a27c8401c2615128ebafe15d0d8319c262367f11df7dcacaed6c3e562eabd",
+      "size_bytes": 4718
+    },
+    "run-tests.sh": {
+      "sha256": "aa673edfb280f3011f7fa22f68cf62718ac9857bd686541cb1b8e37d197644b9",
+      "size_bytes": 451
+    },
+    "DEPLOYMENT-STATUS.json": {
+      "sha256": "fab36945abe2f3e374584437b09612292a9a1bd5c24b0ac8c0f856934840a05e",
+      "size_bytes": 1057
+    }
+  },
+  "production_application_code_modified": false,
+  "production_services_restarted": false,
+  "production_database_schema_changed": false,
+  "test_harness_cleanup": "One synthetic test-only users row was removed after checking no related tenant state; final tests use isolated temporary DB.",
+  "deployment_performed": false,
+  "owner_deployment_approval_received": false,
+  "rollout_preflight_snapshot": {
+    "queued_or_running_tasks": 0,
+    "running_groups": 0,
+    "live_worker_processes": 0,
+    "stale_start_armed_groups_with_cancelled_tasks": 6,
+    "terminal_needs_reconciliation_tasks": 25,
+    "terminal_stopped_needs_review_groups": 138,
+    "gate": "PASS for active-work drain; terminal stale records are not rewritten"
+  },
+  "deployment_script_correction": "systemd stopped units report TasksCurrent=[not set]; deploy and rollback now wait for ActiveState=inactive and empty ControlGroup"
+}

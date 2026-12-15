@@ -1,0 +1,23 @@
+{
+  "version": "0.6.5-rc1",
+  "deployment_status": "PREPARED_NOT_DEPLOYED",
+  "services_restarted": false,
+  "database_changed": false,
+  "owner_deployment_approval_received": false,
+  "deployment_script": "deploy.sh",
+  "rollback_script": "rollback.sh",
+  "created_utc": "2026-12-12T16:20:13.870711+00:00",
+  "production_application_code_modified": false,
+  "production_services_restarted": false,
+  "production_database_schema_changed": false,
+  "test_harness_cleanup": "One synthetic test-only users row was inserted by a non-isolated test run and then deleted after confirming no related tenant state; final tests used isolated temporary DB.",
+  "queue_preflight_snapshot": {
+    "queued_or_running_tasks": 0,
+    "running_groups": 0,
+    "live_worker_processes": 0,
+    "stale_start_armed_groups_with_cancelled_tasks": 6,
+    "terminal_needs_reconciliation_tasks": 25,
+    "terminal_stopped_needs_review_groups": 138,
+    "deployment_gate": "PASS for active-work drain; stale terminal group records remain visible and are not silently rewritten"
+  }
+}
