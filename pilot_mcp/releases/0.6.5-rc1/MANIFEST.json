@@ -8,7 +8,7 @@
   "created_utc": "2026-12-12T16:29:12.600728+00:00",
   "release_status": "READY_FOR_OWNER_APPROVAL_NOT_DEPLOYED",
   "source_kind": "reconciled 0.6.4 live snapshot plus scoped 0.6.5 patch",
-  "source_git_commit": null,
+  "source_git_commit": "9d40047a8f672d98cd6ec70443d46fdbaa035472",
   "protocol_registry_changed": false,
   "database_schema_changed": false,
   "database_migration_required": false,
@@ -32,7 +32,7 @@
     "interval_seconds": 30,
     "provider_pins_gets_before": 25,
     "provider_pins_gets_after": 3,
-    "provider_get_reduction_percent": 88.0,
+    "provider_get_reduction_percent": 88,
     "production_http_used": false
   },
   "baseline_manifest": "BASELINE-MANIFEST.json",
