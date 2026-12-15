@@ -6,6 +6,7 @@ import json
 import re
 import sqlite3
 import time
+import unicodedata
 import uuid
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -14,6 +15,30 @@ from pathlib import Path
 SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{1,62}$")
 SCHEMA = """
 PRAGMA foreign_keys=ON;
+CREATE TABLE IF NOT EXISTS users (
+ tenant TEXT PRIMARY KEY NOT NULL,
+ email TEXT NOT NULL,
+ created REAL NOT NULL,
+ last_seen REAL NOT NULL
+);
+CREATE TABLE IF NOT EXISTS project_bindings (
+ tenant TEXT NOT NULL,
+ binding_id TEXT NOT NULL,
+ project_name TEXT NOT NULL,
+ project_name_key TEXT NOT NULL,
+ library_root TEXT NOT NULL,
+ chatgpt_project_id TEXT,
+ space_id TEXT,
+ verification_ref TEXT NOT NULL,
+ verified_at REAL NOT NULL,
+ created REAL NOT NULL,
+ updated REAL NOT NULL,
+ PRIMARY KEY(tenant,binding_id),
+ UNIQUE(tenant,project_name_key),
+ UNIQUE(tenant,library_root)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS project_bindings_chatgpt_id
+ ON project_bindings(tenant,chatgpt_project_id) WHERE chatgpt_project_id IS NOT NULL;
 CREATE TABLE IF NOT EXISTS projects (
  tenant TEXT NOT NULL, project_id TEXT NOT NULL, slug TEXT NOT NULL,
  description TEXT NOT NULL, created REAL NOT NULL,
@@ -65,12 +90,42 @@ CREATE TABLE IF NOT EXISTS provider_limits (
  provider TEXT PRIMARY KEY, next_allowed REAL NOT NULL DEFAULT 0,
  cooldown_until REAL NOT NULL DEFAULT 0, strikes INTEGER NOT NULL DEFAULT 0
 );
+PRAGMA user_version=1;
 """
 
 class PilotError(Exception):
     def __init__(self, code: str, message: str):
         super().__init__(message)
         self.code = code
+
+
+def canonical_project_name(value: str) -> str:
+    if not isinstance(value, str):
+        raise PilotError("INVALID_PROJECT_NAME", "A project name is required.")
+    name = " ".join(unicodedata.normalize("NFKC", value).split())
+    if not name or len(name) > 200 or any(ord(ch) < 32 or ord(ch) == 127 for ch in name):
+        raise PilotError("INVALID_PROJECT_NAME", "Project name must contain 1–200 printable characters.")
+    return name
+
+
+def project_name_key(value: str) -> str:
+    return canonical_project_name(value).casefold()
+
+
+def canonical_library_root(value: str) -> str:
+    if not isinstance(value, str):
+        raise PilotError("INVALID_LIBRARY_ROOT", "A verified absolute Library root is required.")
+    root = value.strip()
+    parts = root.split("/")
+    if (not root.startswith("/") or "\\" in root or len(root) > 512
+            or any(part in (".", "..") for part in parts)
+            or any(ord(ch) < 32 or ord(ch) == 127 for ch in root)):
+        raise PilotError("INVALID_LIBRARY_ROOT", "Library root must be a safe absolute folder path.")
+    segments = [part for part in parts if part]
+    if not segments:
+        raise PilotError("INVALID_LIBRARY_ROOT", "The Library root cannot be the entire Library.")
+    return "/" + "/".join(segments) + "/"
+
 
 @dataclass(frozen=True)
 class Principal:
@@ -98,8 +153,14 @@ def authorize(principal: Principal | None, policy: dict, now: float | None = Non
     if (principal.subject in policy.get("revoked_subjects", []) or
         email in [x.lower() for x in policy.get("revoked_emails", [])]):
         raise PilotError("ACCESS_REVOKED", "Pilot access revoked.")
-    if (principal.subject not in policy.get("allowed_subjects", []) and
-        email not in [x.lower() for x in policy.get("allowed_emails", [])]):
+    mode = policy.get("registration_mode", "allowlist")
+    if mode not in ("allowlist", "verified_google"):
+        raise PilotError("ACCESS_DENIED", "Invalid registration policy.")
+    if mode == "verified_google":
+        if not email.strip():
+            raise PilotError("ACCESS_DENIED", "Verified Google email is required.")
+    elif (principal.subject not in policy.get("allowed_subjects", []) and
+          email not in [x.lower() for x in policy.get("allowed_emails", [])]):
         raise PilotError("ACCESS_DENIED", "Google identity is not in the private pilot allowlist.")
     return principal
 
@@ -127,6 +188,122 @@ class Store:
             raise
         finally:
             c.close()
+
+    def record_user(self, principal: Principal) -> None:
+        # The caller must pass a principal already validated by authorize().
+        now = time.time()
+        with self.db() as c:
+            c.execute(
+                "INSERT INTO users(tenant,email,created,last_seen) VALUES(?,?,?,?) "
+                "ON CONFLICT(tenant) DO UPDATE SET "
+                "email=excluded.email,last_seen=MAX(users.last_seen,excluded.last_seen)",
+                (principal.tenant, principal.email.lower(), now, now),
+            )
+
+    def bind_project(self, tenant: str, project_name: str, library_root: str,
+                     chatgpt_project_id: str | None = None, space_id: str | None = None,
+                     verification_ref: str = "") -> dict:
+        name = canonical_project_name(project_name)
+        name_key = name.casefold()
+        root = canonical_library_root(library_root)
+        if chatgpt_project_id is not None and (
+                not isinstance(chatgpt_project_id, str)
+                or not re.fullmatch(r"g-p-[0-9a-f]{32}", chatgpt_project_id)):
+            raise PilotError("INVALID_PROJECT_ID", "ChatGPT Project ID must be an exact g-p identifier.")
+        if space_id is not None and (
+                not isinstance(space_id, str) or not space_id.strip() or len(space_id) > 512
+                or any(ord(ch) < 32 or ord(ch) == 127 for ch in space_id)):
+            raise PilotError("INVALID_SPACE_ID", "Space ID must be a non-empty verified identifier.")
+        if (not isinstance(verification_ref, str) or not verification_ref.strip()
+                or len(verification_ref) > 2000 or "\x00" in verification_ref):
+            raise PilotError("VERIFICATION_REQUIRED", "A native Library readback reference is required.")
+        now = time.time()
+        with self.db() as c:
+            c.execute("BEGIN IMMEDIATE")
+            row = c.execute(
+                "SELECT * FROM project_bindings WHERE tenant=? AND project_name_key=?",
+                (tenant, name_key)).fetchone()
+            if row:
+                if row["library_root"] != root:
+                    raise PilotError("BINDING_CONFLICT", "This project name is already bound to another Library root.")
+                if (chatgpt_project_id and row["chatgpt_project_id"]
+                        and row["chatgpt_project_id"] != chatgpt_project_id):
+                    raise PilotError("BINDING_CONFLICT", "This project name is already bound to another ChatGPT Project ID.")
+                if space_id and row["space_id"] and row["space_id"] != space_id:
+                    raise PilotError("BINDING_CONFLICT", "This project name is already bound to another Space ID.")
+                if chatgpt_project_id:
+                    other = c.execute(
+                        "SELECT project_name FROM project_bindings WHERE tenant=? AND chatgpt_project_id=? AND project_name_key<>?",
+                        (tenant, chatgpt_project_id, name_key)).fetchone()
+                    if other:
+                        raise PilotError("BINDING_CONFLICT", "ChatGPT Project ID is already bound to another project name.")
+                merged_project_id = row["chatgpt_project_id"] or chatgpt_project_id
+                merged_space_id = row["space_id"] or space_id
+                changed = (merged_project_id != row["chatgpt_project_id"]
+                           or merged_space_id != row["space_id"])
+                c.execute(
+                    "UPDATE project_bindings SET chatgpt_project_id=?,space_id=?,verification_ref=?,verified_at=?,updated=? WHERE tenant=? AND binding_id=?",
+                    (merged_project_id, merged_space_id, verification_ref, now, now, tenant, row["binding_id"]))
+                c.commit()
+                return {"status": "UPDATED" if changed else "ALREADY_BOUND",
+                        "binding_id": row["binding_id"], "project_name": row["project_name"],
+                        "library_root": root, "chatgpt_project_id": merged_project_id,
+                        "space_id": merged_space_id, "verified_at": now}
+            other = c.execute(
+                "SELECT project_name FROM project_bindings WHERE tenant=? AND library_root=?",
+                (tenant, root)).fetchone()
+            if other:
+                raise PilotError("BINDING_CONFLICT", "Library root is already bound to another project name.")
+            if chatgpt_project_id:
+                other = c.execute(
+                    "SELECT project_name FROM project_bindings WHERE tenant=? AND chatgpt_project_id=?",
+                    (tenant, chatgpt_project_id)).fetchone()
+                if other:
+                    raise PilotError("BINDING_CONFLICT", "ChatGPT Project ID is already bound to another project name.")
+            binding_id = uuid.uuid4().hex
+            c.execute(
+                "INSERT INTO project_bindings(tenant,binding_id,project_name,project_name_key,library_root,chatgpt_project_id,space_id,verification_ref,verified_at,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                (tenant, binding_id, name, name_key, root, chatgpt_project_id, space_id,
+                 verification_ref, now, now, now))
+            c.commit()
+        return {"status": "BOUND", "binding_id": binding_id, "project_name": name,
+                "library_root": root, "chatgpt_project_id": chatgpt_project_id,
+                "space_id": space_id, "verified_at": now}
+
+    def resolve_project_binding(self, tenant: str, project_name: str) -> dict:
+        name_key = project_name_key(project_name)
+        with self.db() as c:
+            row = c.execute(
+                "SELECT binding_id,project_name,library_root,chatgpt_project_id,space_id,verification_ref,verified_at,created,updated FROM project_bindings WHERE tenant=? AND project_name_key=?",
+                (tenant, name_key)).fetchone()
+        if not row:
+            raise PilotError("PROJECT_BINDING_NOT_FOUND", "No verified project binding exists in this tenant.")
+        return dict(row)
+
+    def refresh_project_binding_verification(self, tenant: str, binding_id: str,
+                                             chatgpt_project_id: str) -> float:
+        if not isinstance(binding_id, str) or not binding_id:
+            raise PilotError("INVALID_BINDING_ID", "A project binding ID is required.")
+        if (not isinstance(chatgpt_project_id, str)
+                or not re.fullmatch(r"g-p-[0-9a-f]{32}", chatgpt_project_id)):
+            raise PilotError("INVALID_PROJECT_ID", "ChatGPT Project ID must be an exact g-p identifier.")
+        now = time.time()
+        with self.db() as c:
+            cur = c.execute(
+                "UPDATE project_bindings SET verified_at=?,updated=? "
+                "WHERE tenant=? AND binding_id=? AND chatgpt_project_id=?",
+                (now, now, tenant, binding_id, chatgpt_project_id),
+            )
+            if cur.rowcount != 1:
+                raise PilotError("PROJECT_BINDING_CHANGED", "The verified project binding changed during readback.")
+            c.commit()
+        return now
+
+    def list_project_bindings(self, tenant: str) -> list[dict]:
+        with self.db() as c:
+            return [dict(row) for row in c.execute(
+                "SELECT binding_id,project_name,library_root,chatgpt_project_id,space_id,verification_ref,verified_at,created,updated FROM project_bindings WHERE tenant=? ORDER BY project_name_key",
+                (tenant,))]
 
     def create_project(self, tenant: str, slug: str, description: str) -> dict:
         if not SLUG.fullmatch(slug) or len(description) > 2000:
@@ -215,7 +392,7 @@ class Store:
             c.execute("INSERT INTO voice_settings VALUES(?,?,?,?) ON CONFLICT(tenant) DO UPDATE SET enabled=excluded.enabled,updated=excluded.updated",
                       (tenant,int(enabled),now,now))
             c.commit()
-        return {"enabled":enabled,"chat_transport":"AUTH_UNSUPPORTED","chat_authorized":False}
+        return {"enabled":enabled,"chat_transport":"CWA_DIRECT_HTTP","chat_authorized":False,"voice_authorization":"TENANT_DYNAMIC"}
 
     def task_add(self, tenant: str, project_id: str, branch_id: str,
                  task_id: str, instruction: str) -> dict:

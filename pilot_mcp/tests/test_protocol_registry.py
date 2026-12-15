@@ -6,7 +6,7 @@ from pilot_mcp.client_library import client_plan, catalog
 from pilot_mcp.conversion import conversion_plan
 
 def test_all_exact_stable():
-    expected=["0.1.0","0.2.0","0.3.0","0.4.0","0.4.1","0.4.2","0.4.3","0.5.0"]
+    expected=["0.1.0","0.2.0","0.3.0","0.4.0","0.4.1","0.4.2","0.4.3","0.5.0","0.5.1"]
     assert [e["version"] for e in r.releases()["versions"]]==expected
     assert r.healthy()
     for v in expected:
@@ -74,7 +74,8 @@ def test_mcp_tools(tmp_path,monkeypatch):
     monkeypatch.setenv("PILOT_DB",str(tmp_path/"isolated.sqlite3"))
     monkeypatch.setenv("PILOT_GOOGLE_CLIENT",str(tmp_path/"absent.json"))
     from pilot_mcp import server
-    from pilot_mcp.store import Principal
+    from pilot_mcp.store import Principal,Store
+    monkeypatch.setattr(server,"store",Store(tmp_path/"isolated.sqlite3"))
     monkeypatch.setattr(server,"identity",lambda:Principal("test","test@example.test",time.time()+60,"test"))
     async def check():
         async with Client(server.mcp) as c:
@@ -88,10 +89,10 @@ def test_mcp_tools(tmp_path,monkeypatch):
                 ("orchestration_protocol_section",{"section":"0.4.3/PROTOCOL.md"},"OK"),
                 ("orchestration_protocol_section",{"section":"01-foundation.md"},"OK"),
                 ("orchestration_protocol_section",{"section":"0.4.4/PROTOCOL.md"},"PROTOCOL_UNAVAILABLE"),
-                ("project_convert_to_maestro",{"project_root":"/Test","adopted_version":"0.3.0"},"CLIENT_ACTION_REQUIRED"),
-                ("project_convert_rollback",{"project_root":"/Test","adopted_version":"0.3.0"},"CLIENT_ACTION_REQUIRED"),
+                ("project_convert_to_maestro",{"project_root":"/Test","adopted_version":"0.3.0"},"DEPRECATED"),
+                ("project_convert_rollback",{"project_root":"/Test","adopted_version":"0.3.0"},"DEPRECATED"),
                 ("orchestration_dispatch",{"intent":"BRANCH_ARCHIVE","project_root":"/Test","branch_id":"b","adopted_version":"0.4.4"},"PROTOCOL_UNAVAILABLE"),
-                ("orchestration_dispatch",{"intent":"PROJECT_CONVERT_TO_MAESTRO","project_root":"/Test","adopted_version":"0.3.0"},"CLIENT_ACTION_REQUIRED")]:
+                ("orchestration_dispatch",{"intent":"PROJECT_CONVERT_TO_MAESTRO","project_root":"/Test","adopted_version":"0.3.0"},"INVALID_INTENT")]:
                 result=await c.call_tool(name,args)
                 assert result.data["status"]==status,(name,result.data)
     asyncio.run(check())

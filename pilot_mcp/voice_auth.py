@@ -13,6 +13,7 @@ from pathlib import Path
 LANGUAGE = re.compile(r"^[a-zA-Z]{2,8}(?:[-_][a-zA-Z0-9]{1,8}){0,5}$")
 TENANT = re.compile(r"^t_[0-9a-f]{32}$")
 ATTEMPT = re.compile(r"^[0-9a-f]{32}$")
+TARGET = re.compile(r"^[0-9a-f]{64}$")
 TOKEN = re.compile(r"^[A-Za-z0-9_-]{32,128}$")
 TTL_SECONDS = 900
 
@@ -99,6 +100,11 @@ class AttemptStore:
                     expires REAL NOT NULL, completed REAL
                 );
                 CREATE INDEX IF NOT EXISTS idx_attempt_tenant ON attempts(tenant,state);
+                CREATE TABLE IF NOT EXISTS link_bindings (
+                    attempt_id TEXT PRIMARY KEY REFERENCES attempts(id),
+                    target_id TEXT NOT NULL,
+                    confirmation_hash TEXT UNIQUE
+                );
             """)
         os.chmod(self.path, 0o600)
 
@@ -120,17 +126,21 @@ class AttemptStore:
     def digest(value: str) -> str:
         return hashlib.sha256(value.encode("ascii")).hexdigest()
 
-    def create(self, tenant: str, language: str, *, now: float | None = None) -> dict:
+    def create(self, tenant: str, language: str, *, now: float | None = None, target_id: str | None = None) -> dict:
         if not TENANT.fullmatch(tenant) or language not in STRINGS:
             raise ValueError("Invalid attempt identity")
+        if target_id is not None and not TARGET.fullmatch(target_id):
+            raise ValueError("Invalid target identity")
         now = time.time() if now is None else now
         attempt_id = secrets.token_hex(16)
         token = secrets.token_urlsafe(32)
         with self.db() as c:
             c.execute("BEGIN IMMEDIATE")
-            c.execute("UPDATE attempts SET state='SUPERSEDED' WHERE tenant=? AND state IN ('ISSUED','ACTIVE')", (tenant,))
+            c.execute("UPDATE attempts SET state='SUPERSEDED' WHERE tenant=? AND state IN ('ISSUED','PREPARED','ACTIVE')", (tenant,))
             c.execute("INSERT INTO attempts(id,tenant,token_hash,language,state,created,expires) VALUES(?,?,?,?,?,?,?)",
                       (attempt_id,tenant,self.digest(token),language,"ISSUED",now,now+TTL_SECONDS))
+            if target_id is not None:
+                c.execute("INSERT INTO link_bindings(attempt_id,target_id) VALUES(?,?)", (attempt_id,target_id))
             c.commit()
         return {"id":attempt_id,"token":token,"expires_at":now+TTL_SECONDS,"language":language}
 
@@ -149,7 +159,7 @@ class AttemptStore:
         browser_session = secrets.token_urlsafe(32)
         with self.db() as c:
             c.execute("BEGIN IMMEDIATE")
-            row=c.execute("SELECT token_hash,state,expires FROM attempts WHERE id=?",(attempt_id,)).fetchone()
+            row=c.execute("SELECT token_hash,state,expires FROM attempts WHERE id=? AND NOT EXISTS (SELECT 1 FROM link_bindings WHERE attempt_id=attempts.id)",(attempt_id,)).fetchone()
             if not row or row[1] != "ISSUED" or row[2] <= now or not secrets.compare_digest(row[0],self.digest(token)):
                 return None
             c.execute("UPDATE attempts SET state='ACTIVE',browser_hash=? WHERE id=?",(self.digest(browser_session),attempt_id))
@@ -173,7 +183,7 @@ class AttemptStore:
         if state not in ('AUTHORIZED','EXPIRED','FAILED','REVOKED','DECLINED'):
             raise ValueError("Invalid final state")
         with self.db() as c:
-            c.execute("UPDATE attempts SET state=?,browser_hash=NULL,completed=? WHERE id=? AND state IN ('ISSUED','ACTIVE')",
+            c.execute("UPDATE attempts SET state=?,browser_hash=NULL,completed=? WHERE id=? AND state IN ('ISSUED','PREPARED','ACTIVE')",
                       (state,time.time() if now is None else now,attempt_id))
 
     def active_for_tenant(self, tenant: str) -> list[dict]:
@@ -181,4 +191,46 @@ class AttemptStore:
             return []
         with self.db() as c:
             c.row_factory=sqlite3.Row
-            return [dict(x) for x in c.execute("SELECT * FROM attempts WHERE tenant=? AND state IN ('ISSUED','ACTIVE') ORDER BY created DESC",(tenant,))]
+            return [dict(x) for x in c.execute("SELECT * FROM attempts WHERE tenant=? AND state IN ('ISSUED','PREPARED','ACTIVE') ORDER BY created DESC",(tenant,))]
+
+    def prepare_link(self, attempt_id: str, token: str, *, now: float | None = None) -> dict | None:
+        """Consume the URL once; no Neko access until verified owner confirmation."""
+        now = time.time() if now is None else now
+        if not isinstance(attempt_id, str) or not ATTEMPT.fullmatch(attempt_id) or not isinstance(token,str) or not TOKEN.fullmatch(token):
+            return None
+        browser_session = secrets.token_urlsafe(32)
+        confirmation = secrets.token_hex(16)
+        with self.db() as c:
+            c.execute("BEGIN IMMEDIATE")
+            row = c.execute("SELECT a.token_hash,a.state,a.expires FROM attempts a JOIN link_bindings b ON b.attempt_id=a.id WHERE a.id=?", (attempt_id,)).fetchone()
+            if not row or row[1] != "ISSUED" or row[2] <= now or not secrets.compare_digest(row[0],self.digest(token)):
+                return None
+            c.execute("UPDATE attempts SET state='PREPARED',browser_hash=? WHERE id=?", (self.digest(browser_session),attempt_id))
+            c.execute("UPDATE link_bindings SET confirmation_hash=? WHERE attempt_id=?", (self.digest(confirmation),attempt_id))
+            c.commit()
+        return {"browser_session":browser_session,"confirmation_code":confirmation,"expires_at":row[2]}
+
+    def confirm_link(self, tenant: str, confirmation: str, target_id: str, *, now: float | None = None) -> bool:
+        """Only the existing verified MCP principal may activate its prepared browser."""
+        now = time.time() if now is None else now
+        if not TENANT.fullmatch(tenant) or not isinstance(confirmation,str) or not ATTEMPT.fullmatch(confirmation) or not TARGET.fullmatch(target_id):
+            return False
+        with self.db() as c:
+            c.execute("BEGIN IMMEDIATE")
+            row = c.execute("SELECT a.id FROM attempts a JOIN link_bindings b ON b.attempt_id=a.id WHERE a.tenant=? AND a.state='PREPARED' AND a.expires>? AND b.confirmation_hash=? AND b.target_id=?", (tenant,now,self.digest(confirmation),target_id)).fetchone()
+            if not row:
+                return False
+            c.execute("UPDATE attempts SET state='ACTIVE' WHERE id=?",(row[0],))
+            c.execute("UPDATE link_bindings SET confirmation_hash=NULL WHERE attempt_id=?",(row[0],))
+            c.commit()
+        return True
+
+    def validate_link(self, attempt_id: str, browser_session: str, *, now: float | None = None) -> dict | None:
+        now = time.time() if now is None else now
+        if not isinstance(attempt_id,str) or not ATTEMPT.fullmatch(attempt_id) or not isinstance(browser_session,str) or not TOKEN.fullmatch(browser_session):
+            return None
+        with self.db() as c:
+            row = c.execute("SELECT a.tenant,b.target_id,a.expires,a.browser_hash FROM attempts a JOIN link_bindings b ON b.attempt_id=a.id WHERE a.id=? AND a.state='ACTIVE' AND a.expires>?", (attempt_id,now)).fetchone()
+        if not row or not secrets.compare_digest(row[3] or "", self.digest(browser_session)):
+            return None
+        return {"tenant":row[0],"target_id":row[1],"expires_at":row[2]}

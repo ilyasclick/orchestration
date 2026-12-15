@@ -160,11 +160,13 @@ def test_public_mcp_no_private_identity(tmp_path,monkeypatch):
     monkeypatch.setenv("PILOT_DB",str(tmp_path/"mcp.sqlite3"))
     monkeypatch.setenv("PILOT_ALLOWLIST",str(tmp_path/"missing.json"))
     from fastmcp import Client
-    from pilot_mcp.server import mcp
+    from pilot_mcp import server
+    from pilot_mcp.store import Store
+    monkeypatch.setattr(server, "store", Store(tmp_path/"mcp.sqlite3"))
     async def check():
-        async with Client(mcp) as client:
+        async with Client(server.mcp) as client:
             v=await client.call_tool("orchestration_version",{})
-            assert v.data["source_tag"]=="v0.3.0"
+            assert v.data["source_tag"] is None and v.data["source_ref"]=="release/orchestration-protocol-0.5.1"
             p=await client.call_tool("project_list",{})
             assert p.data["status"]=="AUTH_REQUIRED"
             health=await client.call_tool("orchestration_health",{})

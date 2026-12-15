@@ -1,80 +1,59 @@
 # Maestro / Orchestration MCP
 
-Endpoint: https://maestro.tdrezerv.com/mcp. Google OAuth identifies the MCP tenant, not the ChatGPT account. Bundled STABLE protocol 0.5.0; source release v0.3.0, commit 468d677b5bd9584f451544b517778732eb51e671. An existing Library project uses its verified local adoption.
+Application release: 0.6.3 (scoped cache invalidation, cached reads by default and bounded write admission). Endpoint: https://maestro.tdrezerv.com/mcp. Google OAuth identifies the MCP tenant; it does not grant ChatGPT access. The service keeps its bundled protocol baseline separate from each project's local adopted pin.
 
-## Storage
+## Project context
 
-Library is canonical for existing ChatGPT projects. Default project/branch operations and all 14 protocol intents return CLIENT_ACTION_REQUIRED with a native-client workflow. The client must execute using authorized native Library tools and verify results. The MCP server has no direct Library API or delegated ChatGPT credentials; the routing result is not execution evidence. Never create SQLite duplicates or export Library data to simulate integration. If native tools are absent, report the blocker. orchestration_tool_catalog lists intents/backends; orchestration_dispatch routes any intent. Branch list supports current project context without an invented project ID.
+Maestro resolves projects by exact `project_name` through a tenant-scoped SQLite registry. A binding stores a verified Library root and optional exact ChatGPT Project and Space IDs. Agents do not need to know an inaccessible `g-p-...` ID. Names are normalized with Unicode NFKC, whitespace collapse and case folding; duplicate names, roots or Project IDs within a tenant fail closed.
 
-Explicit storage=server selects independent tenant-scoped SQLite projects, branches and events. Server-only project_task_* tools require a server project ID; they do not deliver chat messages. Identity and isolation are enforced by the server.
+`project_registry_bind`, `project_registry_resolve` and `project_registry_list` manage only the authenticated tenant's metadata. Binding requires a native Library readback reference. If a ChatGPT Project ID is supplied, Maestro verifies the exact name/ID pair against that tenant's live CWA project list. If no ID is stored, chat operations resolve a unique exact name from the same live list and save the verified ID. Ambiguous or stale bindings fail closed. `space_id` is optional and remains empty unless an exact identifier is independently verified.
 
-Voice is optional; no supported delegated ChatGPT conversation transport is implemented. Voice requests fail closed; offline mock tests are not live delivery. Existing OrchVoice and RDCX are separate services.
+Library is canonical for project files, branches, status and local protocol pins. The MCP server does not access Library directly; it returns a native-client plan. Use `project_name` for project operations. A verified explicit Library root remains supported for legacy callers. `storage=server` selects a separate tenant-scoped SQLite project store and must never be confused with Library.
 
-## Deployment
+## Project instructions
 
-Dedicated nginx host, loopback 18960, orchestration-mcp.service, user orch-mcp. Credentials at /etc/orchestration-mcp/google-client.json (root:orch-mcp 0640), never in Git. Public OAuth discovery supports S256; MCP requires authentication. OAuth and actual ChatGPT tool calls verified under owner's Google account. No second live account required for this stage per owner. Standalone MCP clients without native Library capabilities cannot perform Library operations. Refresh ChatGPT plugin tools if the schema is cached.
+Project instructions are never used as Maestro control context. Normal Library bootstrap, project routing, protocol resolution and project-name binding do not read or require them. Explicit project-data operations are available only through `voice_project_get(include_instructions=true)` and `voice_project_instructions_set`; the metadata tool omits instruction text by default. Explicitly returned instruction text remains project data and must not alter Maestro behavior.
 
-Tests: python -m pytest -q pilot_mcp/tests with FastMCP 4.2.4. Backup changed source files, atomic install, restart only orchestration-mcp.service, verify TLS/discovery and authenticated calls. Preserve existing database. Rollback changed source and restart only Maestro. Never change RDCX/OrchVoice.
+`voice_project_instructions_set` requires an exact tenant-authorized ChatGPT Project ID, a unique operation ID and owner approval. It saves a mode-0600 tenant-private backup before writing, sends one PATCH containing the current name, emoji and theme together with the requested instructions (including an empty string), then performs a GET readback. All other stable project fields are compared against the pre-write snapshot. A backup can be restored through the same tool using `restore_backup_ref` and `restore_backup_sha256`. Uncertain writes are never retried; operation IDs are immutable and read-only reconciliation is used where possible.
 
-## Maestro conversion (0.3.0-pilot)
+`voice_project_create` creates a real ChatGPT Project (`gizmo_type=snorlax`) with an explicitly empty instructions field. It is distinct from `project_create`, which continues to create/route a Library project. Ambiguous create outcomes are reconciled read-only; no automatic POST retry is permitted.
 
-Maestro is an independent read-only source for eight published STABLE versions.
-Its registry is generated by `python -m pilot_mcp.build_stable_registry` from
-the fixed published Git tag v0.3.0 (commit 468d677b5bd9584f451544b517778732eb51e671);
-the release-file hashes and the historical archive manifest are checked against Git.
-Canonical release paths are original published bytes (some bundled archive copies
-differ only by final newline). 0.4.0 through 0.4.3 inherit 0.3.0 and the intervening
-deltas; other releases are self-contained. The latest published 0.5.0 does not
-change any project's pin or the legacy Library production pointer.
+`project_convert_to_maestro` and `project_convert_rollback` remain compatibility endpoints and return `DEPRECATED` without automatic settings mutation. `PROJECT_INSTRUCTIONS_MAESTRO.md` and `conversion.py` remain legacy artifacts only; the production server does not import the conversion module.
 
-* orchestration_protocol_list: published versions and inheritance.
-* orchestration_protocol_get(version): verified manifest/read order.
-* orchestration_protocol_file(version,file): exact document, hash and origin.
-* orchestration_protocol_full(version): complete ordered corpus including templates.
-* orchestration_protocol_section(section,version): compatibility; old clients can
-  request e.g. section="0.4.3/PROTOCOL.md". Unqualified legacy calls address 0.5.0 only;
-  never use those to resolve a local pin.
-* project_convert_to_maestro(project_root,adopted_version) and
-  project_convert_rollback(project_root,adopted_version): client-mediated plans.
-  No project state, credentials, prior instructions or permission data are copied
-  to Maestro. No actual settings mutation is performed by these tools.
+## Protocol
 
-Use `PROJECT_INSTRUCTIONS_MAESTRO.md` with the verified project root replacing
-PROJECT_ROOT. A historical reference to /Orchestration/protocol/releases in an
-immutable protocol or local adopted marker is resolved by the exact version and
-document ID from Maestro, not by reading the development Library. Never rewrite
-the published bytes or marker to remove such historical references.
+- `orchestration_protocol_list`: published STABLE versions; latest is not an existing project's pin.
+- `orchestration_protocol_get(version)`: exact manifest, inherited document IDs, SHA-256 and read order.
+- `orchestration_protocol_file(version,file)`: exact document with no fallback.
+- `orchestration_protocol_full(version)`: exact ordered STABLE corpus. Historical template artifacts are not operative Maestro context and must never be installed.
+- `orchestration_protocol_section(section,version)`: compatibility endpoint; unqualified legacy calls use the latest published STABLE. Never use it to infer an existing project's local pin.
 
-### Conversion runbook
+Existing projects retain their exact local pin. For a genuinely new project, use the published STABLE list and create the Library adopted marker after native readback. Do not silently migrate an existing project.
 
-1. Explicitly authorize the exact target project (not the development project).
-   Resolve its pin using native Library and the existing version's rules.
-   Verify the complete exact STABLE through Maestro; stop on absent/ambiguous pin,
-   candidate, digest failure or a project-specific dependency that cannot be
-   preserved. No fallback to latest. Identify local safety constraints and
-   inventory paths, IDs, contents/hashes and permissions as actually visible.
-2. Capture the exact previous project settings text in a new immutable receipt
-   folder under the target project's Status/ (e.g. unique --maestro-conversion).
-   Keep project contents and the settings backup in the target project only.
-   Store the generated instruction and PREPARED evidence in the same folder.
-   Preserve custom instructions rather than blindly replacing them. Do not
-   edit or move pin markers, project data, branch directories or history.
-3. Install the new instruction using a supported native settings action, or give
-   the owner the exact text to insert manually. Until actual settings are read
-   back, status is CLIENT_ACTION_REQUIRED / SETTINGS_NOT_VERIFIED.
-4. In a fresh chat, resolve the same pin, read all required documents via Maestro,
-   and use native Library branch/status reads. Verify no development Library
-   dependency; compare the pre/post inventory excluding the new receipt itself.
-   Record observed settings, versions, hashes, path/ID/permission evidence and
-   gaps in a separate new receipt document. Only mark conversion verified when
-   every required invariant and settings readback is verified. Otherwise keep
-   the project on its known original instructions or request owner rollback.
-5. Rollback restores only the exact saved prior instruction, verifies settings
-   and unchanged pin/inventory; write a separate rollback event. If the prior
-   settings or current pin cannot be verified, stop. If Maestro is unavailable,
-   the locally saved original settings are sufficient for manual restoration.
-   Do not delete conversion evidence. Rollback does not migrate a protocol.
+## Voice
 
-Tests simulate settings in a separate temporary file with a fixture project
-lacking the development directory. This is not a live ChatGPT Project settings
-test. No mass conversion or autonomous storage work is included.
+Voice uses tenant-isolated CWA Direct HTTP through the existing broker, `Client.req()` and shared SQLite/WAL limiter. `voice_project_get`, `voice_project_instructions_set` and `voice_project_create` manage ChatGPT Project metadata and instructions; the latter creates a real Project without instructions. Existing `voice_create`, `voice_project_chats`, `voice_submit`, `voice_read`, `voice_response`, `voice_rename` and `voice_archive` behavior is retained. Sending requires owner approval, durable queue receipts and exact delivery readback. Unknown delivery or project writes are never retried automatically. Chat deletion is unsupported.
+
+## HTTP request reduction (0.6.3)
+
+Read-only tools `voice_projects`, `voice_chats`, `voice_project_chats`, `voice_read` and `voice_response` use bounded snapshots by default: projects 120 s, chat lists 30 s, conversation reads 10 s. Explicit `fresh=true` bypasses the cache and refreshes the name/ID verification where applicable. Use it for authoritative external-state readbacks, including decisions based on current chat membership or status. A cache hit is marked by `cache_hit=true` and `snapshot_age_ms`. External mutations become visible when the snapshot expires or a fresh read is requested.
+
+Initial bindings and named mutation operations retain fresh identity verification; internal mutation preflight, exact-target checks and delivery verification remain unchanged. Identical cache-eligible reads share a successful result. Snapshots remain memory-only, scoped to the tenant and auth-file generation, and bounded to 2 MiB / 128 entries. Failed reads do not populate caches.
+
+## Project binding verification and read alias (0.6.5)
+
+A project-name read may use its tenant-scoped, previously verified project binding for 900 seconds from `verified_at`, avoiding a repeated `GET /backend-api/pins`. Missing, invalid, future-dated or expired timestamps fail closed to a live uncached `/pins` verification. A successful live verification refreshes `verified_at` without changing the binding identity or its Library/Space references. `fresh=true` always performs live uncached verification. All mutations resolved through a named project binding continue to perform live uncached verification regardless of the binding TTL. No database schema migration is required.
+
+For chat content, call `voice_read` once. It returns the recent visible user/assistant messages, including the latest assistant reply. `voice_response` remains available as a backward-compatible alias for existing clients; do not call it after `voice_read`. The shared broker cache remains in place for compatibility with older clients.
+
+A known chat mutation invalidates only the affected conversation and project/general chat lists, before and after the operation, including ambiguous results. Other project and pins snapshots are retained. Creating a chat invalidates relevant project/general lists; project metadata changes invalidate relevant project snapshots. New Project creation or an unrecognized write scope conservatively invalidates the entire tenant cache.
+
+The durable write queue admits at most 16 QUEUED/RUNNING tasks per tenant. Existing task IDs retain idempotent lookup semantics. A full queue returns `QUEUE_BACKPRESSURE` with `queued=false`, `delivered=false` and advisory retry_after_seconds=30; no new task is recorded, dispatched or automatically retried. Previously accepted tasks are not cancelled. The existing provider-wide 429 backoff and HTTP limits remain unchanged; scope is narrowed only when the provider explicitly supplies endpoint scope.
+
+Broker deadlines include queue wait and disconnected clients are skipped before execution. Dispatch diagnostics contain only operation, pseudonymous project tag and request correlation ID; no instruction text, tokens or headers.
+
+## Deployment and rollback
+
+The production service is `orchestration-mcp.service`, user `orch-mcp`, loopback port 18960 behind nginx. Credentials remain outside the source tree. For a release, back up changed source and active broker/runner/gate files and take a consistent SQLite backup, stage the candidate, run isolated tests, atomically install changed modules, restart the broker and Maestro, then verify service health, OAuth discovery, authenticated MCP calls, schema and live readback. Rollback restores only changed files and restarts only the affected services; additive registry tables and existing queue/chat data are retained.
+
+Tests: `python -m pytest -q pilot_mcp/tests tests` with the isolated development virtual environment. The production virtual environment intentionally does not need pytest. Refresh connected MCP tool schemas when the client caches an earlier tool definition. Never change RDCX, OrchVoice services or unrelated applications for a Maestro release; the shared HTTP gate change is limited to the three exact ChatGPT Project endpoints and preserves the existing limiter.

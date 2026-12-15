@@ -1,7 +1,8 @@
 {
-  "source_tag": "v0.3.0",
-  "source_commit": "468d677b5bd9584f451544b517778732eb51e671",
-  "latest": "0.5.0",
+  "source_ref": "release/orchestration-protocol-0.5.1",
+  "source_tag": null,
+  "source_commit": "ecbe3545e197fe6870cbf4638058bc73e603a606",
+  "latest": "0.5.1",
   "versions": {
     "0.1.0": {
       "inheritance": [],
@@ -222,6 +223,107 @@
           "bytes": 5381,
           "sha256": "d681bdd99ecdfa372c5f9f0aab4411d95f23bcaefc43bec7c2638e3535823557",
           "git_blob": "179da7f92788b595d83aae081cdb838f779a1c6e"
+        }
+      ]
+    },
+    "0.5.1": {
+      "inheritance": [],
+      "files": [
+        {
+          "file": "PROTOCOL.md",
+          "kind": "protocol",
+          "path": "Orchestration/protocol/releases/v0.5.1/PROTOCOL.md",
+          "bytes": 8451,
+          "sha256": "77c1b61c15d1af60c5cfe32714338f61ff2d95bbcd5951df5b04483109298197",
+          "git_blob": "ad829a4fc5729bf2efb751437475f6c3b892cc4f"
+        },
+        {
+          "file": "sections/01-foundation.md",
+          "kind": "section",
+          "path": "Orchestration/protocol/releases/v0.5.1/sections/01-foundation.md",
+          "bytes": 4590,
+          "sha256": "de5ae15cc58e9f58db1e38180411e5cccab1614c66ebee7763e0dd05339ccfc5",
+          "git_blob": "978c1c5f262f5588bea793fbcc5087b886be1713"
+        },
+        {
+          "file": "sections/02-version-resolver.md",
+          "kind": "section",
+          "path": "Orchestration/protocol/releases/v0.5.1/sections/02-version-resolver.md",
+          "bytes": 7858,
+          "sha256": "a8f27b8e53480ca9a25ad10ca0e389fd27260b6f7b77af847fe478eb099e7a49",
+          "git_blob": "8c3e1010ed899e302186f7a0ddf4f5311617036c"
+        },
+        {
+          "file": "sections/03-storage.md",
+          "kind": "section",
+          "path": "Orchestration/protocol/releases/v0.5.1/sections/03-storage.md",
+          "bytes": 8779,
+          "sha256": "3c51cd536cdf7971a6281bb315e8aef320f296511c8ccc79cd2e246dcc520c58",
+          "git_blob": "006e1fbbe682f56618a8ba1571734c4e206c7839"
+        },
+        {
+          "file": "sections/04-branches-handoff.md",
+          "kind": "section",
+          "path": "Orchestration/protocol/releases/v0.5.1/sections/04-branches-handoff.md",
+          "bytes": 4937,
+          "sha256": "3d1a437676e5b6a910850525441d602e3640dc42221c9e2fec1117e38a09bfb9",
+          "git_blob": "ef213348e74beba5c74436c8851ae9a5127bfcb1"
+        },
+        {
+          "file": "sections/05-incidents-evidence.md",
+          "kind": "section",
+          "path": "Orchestration/protocol/releases/v0.5.1/sections/05-incidents-evidence.md",
+          "bytes": 5196,
+          "sha256": "9feb3febca684ce453fddf9405edb231df9586e9ed74499e0f0874ad4e8dab85",
+          "git_blob": "02a6e57b7e6bbca29a9ce8772e0a64e89333a90d"
+        },
+        {
+          "file": "sections/06-commands.md",
+          "kind": "section",
+          "path": "Orchestration/protocol/releases/v0.5.1/sections/06-commands.md",
+          "bytes": 4024,
+          "sha256": "1a6b02b3ffc2d7e19a4e7bdcb47519839ddf7776a30d1b643d26be093c65625d",
+          "git_blob": "a7b6319c21e204088498f878bfe75c90fc8d697d"
+        },
+        {
+          "file": "sections/07-monitoring.md",
+          "kind": "section",
+          "path": "Orchestration/protocol/releases/v0.5.1/sections/07-monitoring.md",
+          "bytes": 3072,
+          "sha256": "38caac028df5a8bb27b4700fd001168ff60b6f219d2f7225c0b3737fbf1d7509",
+          "git_blob": "52b4f3f9cc62fb7dad40680906e23d39109435d1"
+        },
+        {
+          "file": "sections/08-project-upgrade.md",
+          "kind": "section",
+          "path": "Orchestration/protocol/releases/v0.5.1/sections/08-project-upgrade.md",
+          "bytes": 7479,
+          "sha256": "08dadb736ef01b9769a0736757323026a2948d107299e84b8f0969d020557caa",
+          "git_blob": "19cae136f0ca8c5a5161276790c59071259d2c1b"
+        },
+        {
+          "file": "sections/09-release-audit.md",
+          "kind": "section",
+          "path": "Orchestration/protocol/releases/v0.5.1/sections/09-release-audit.md",
+          "bytes": 5463,
+          "sha256": "f29f72d7bab7efbed144138b8eec46e7b793e1118472daf34070f9743d3a78b9",
+          "git_blob": "d467a8a5c5bf697dd86c42d23804fce4374a4b6c"
+        },
+        {
+          "file": "sections/10-compatibility.md",
+          "kind": "section",
+          "path": "Orchestration/protocol/releases/v0.5.1/sections/10-compatibility.md",
+          "bytes": 5294,
+          "sha256": "f9024e6cd9191a7225b90f63d5e7db94bbd958666f7e85cfb71f7bc51d9d8671",
+          "git_blob": "9c3fc6cf8c40776a2805d76512d05e46b9fae374"
+        },
+        {
+          "file": "MANIFEST.json",
+          "kind": "manifest",
+          "path": "Orchestration/protocol/releases/v0.5.1/MANIFEST.json",
+          "bytes": 3813,
+          "sha256": "2639e1e6bd37215dd08fc05137c5ca318277a5ff3500c83cf6c5337fadb70724",
+          "git_blob": "4604c0d690efc3e3e302168f9edad16afa705a05"
         }
       ]
     }

@@ -2,8 +2,8 @@
 from pilot_mcp.client_library import INTENTS, client_plan, catalog
 
 def test_all_protocol_commands_have_routes():
-    assert len(INTENTS)==15
-    assert len(catalog())==17
+    assert len(INTENTS)==14
+    assert len(catalog())==15
     for intent in INTENTS:
         p=client_plan(intent,"/Example","branch-1","0.4.3")
         assert p["status"]=="CLIENT_ACTION_REQUIRED"
@@ -39,9 +39,9 @@ def test_mcp_catalog_and_real_routing_contract(tmp_path,monkeypatch):
         async with Client(server.mcp) as c:
             tools={t.name for t in await c.list_tools()}
             assert all(row['tool'] in tools for row in catalog())
-            for name,args in [('project_list',{}),('branch_list',{}),('branch_list',{'project_id':'/Example'}),('branch_archive',{'project_id':'/Example','branch_id':'sample','approval_ref':'test'})]:
+            for name,args,status in [('project_list',{},'CLIENT_ACTION_REQUIRED'),('branch_list',{},'PROJECT_NAME_REQUIRED'),('branch_list',{'project_id':'/Example'},'CLIENT_ACTION_REQUIRED'),('branch_archive',{'project_id':'/Example','branch_id':'sample','approval_ref':'test'},'CLIENT_ACTION_REQUIRED')]:
                 r=await c.call_tool(name,args)
-                assert r.data['status']=='CLIENT_ACTION_REQUIRED'
+                assert r.data['status']==status
                 assert r.data['executed'] is False
             p=await c.call_tool('project_list',{'storage':'server'})
             assert p.data['projects']==[]
